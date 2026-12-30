@@ -8,9 +8,13 @@ class Gathering {
     required List<String> people,
     required List<Map<String, dynamic>> costs,
     this.archivedAt,
+    List<Map<String, dynamic>> settlements = const [],
   })  : people = List<String>.unmodifiable(people),
         costs = List<Map<String, dynamic>>.unmodifiable(
           costs.map((cost) => Map<String, dynamic>.unmodifiable(cost)),
+        ),
+        settlements = List<Map<String, dynamic>>.unmodifiable(
+          settlements.map((item) => Map<String, dynamic>.unmodifiable(item)),
         ) {
     if (id.trim().isEmpty) {
       throw ArgumentError.value(id, 'id', 'شناسه دورهمی نمی‌تواند خالی باشد.');
@@ -26,6 +30,7 @@ class Gathering {
   final DateTime? archivedAt;
   final List<String> people;
   final List<Map<String, dynamic>> costs;
+  final List<Map<String, dynamic>> settlements;
 
   bool get isArchived => archivedAt != null;
 
@@ -36,6 +41,7 @@ class Gathering {
         archivedAt: at ?? DateTime.now(),
         people: people,
         costs: costs,
+        settlements: settlements,
       );
 
   Gathering restore() => Gathering(
@@ -53,6 +59,7 @@ class Gathering {
         'archivedAt': archivedAt?.toIso8601String(),
         'people': people,
         'costs': costs.map((cost) => Map<String, dynamic>.from(cost)).toList(),
+        'settlements': settlements.map((item) => Map<String, dynamic>.from(item)).toList(),
       };
 
   factory Gathering.fromJson(Map<String, dynamic> json) {
@@ -68,6 +75,9 @@ class Gathering {
       people: rawPeople is List ? List<String>.from(rawPeople) : const [],
       costs: rawCosts is List
           ? rawCosts.map((item) => Map<String, dynamic>.from(item as Map)).toList()
+          : const [],
+      settlements: json['settlements'] is List
+          ? (json['settlements'] as List).map((item) => Map<String, dynamic>.from(item as Map)).toList()
           : const [],
     );
   }
