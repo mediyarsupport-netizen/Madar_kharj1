@@ -4,15 +4,33 @@ class InvoiceDraft {
     required this.suggestedTitle,
     required this.suggestedTotal,
     required this.amountCandidates,
+    required this.lineItems,
   });
 
   final String rawText;
   final String suggestedTitle;
   final int? suggestedTotal;
   final List<int> amountCandidates;
+  final List<InvoiceLineItem> lineItems;
+}
+
+class InvoiceLineItem {
+  const InvoiceLineItem({
+    required this.description,
+    required this.amount,
+    this.quantity = 1,
+  });
+
+  final String description;
+  final int amount;
+  final int quantity;
 }
 
 class InvoiceParser {
+  static final _amountPattern = RegExp(
+    r'(?<!\d)\d{1,3}(?:[,٬.]\d{3})+(?!\d)|(?<!\d)\d{4,}(?!\d)',
+  );
+
   static String normalizeDigits(String input) {
     const fa = '۰۱۲۳۴۵۶۷۸۹';
     const ar = '٠١٢٣٤٥٦٧٨٩';
@@ -25,8 +43,7 @@ class InvoiceParser {
 
   static int? _amountIn(String line) {
     final normalized = normalizeDigits(line);
-    final matches = RegExp(r'(?<!\d)\d[\d,٬. ]{2,}\d(?!\d)|(?<!\d)\d{4,}(?!\d)')
-        .allMatches(normalized);
+    final matches = _amountPattern.allMatches(normalized);
     final values = <int>[];
     for (final match in matches) {
       final digits = match.group(0)!.replaceAll(RegExp(r'[^0-9]'), '');
@@ -45,9 +62,28 @@ class InvoiceParser {
         .where((line) => line.isNotEmpty)
         .toList();
     final candidates = <int>[];
+    final lineItems = <InvoiceLineItem>[];
     for (final line in lines) {
+      final normalized = normalizeDigits(line);
+      final matches = _amountPattern.allMatches(normalized).toList();
       final amount = _amountIn(line);
-      if (amount != null) candidates.add(amount);
+      if (amount == null || matches.isEmpty) continue;
+      candidates.add(amount);
+
+      var description = normalized.substring(0, matches.last.start).trim();
+      var quantity = 1;
+      final quantityMatch = RegExp(r'(?:^|\s)(\d{1,3})\s*$').firstMatch(description);
+      if (quantityMatch != null) {
+        quantity = int.tryParse(quantityMatch.group(1)!) ?? 1;
+        description = description.substring(0, quantityMatch.start).trim();
+      }
+      if (description.isNotEmpty) {
+        lineItems.add(InvoiceLineItem(
+          description: description,
+          amount: amount,
+          quantity: quantity > 0 ? quantity : 1,
+        ));
+      }
     }
 
     const totalHints = [
@@ -75,6 +111,7 @@ class InvoiceParser {
       suggestedTitle: title,
       suggestedTotal: total,
       amountCandidates: List.unmodifiable(candidates),
+      lineItems: List.unmodifiable(lineItems),
     );
   }
 }
