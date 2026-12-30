@@ -39,6 +39,14 @@ void main() {
       expect(draft.amount, 360000);
     });
 
+
+    test('combines numeric digits with spoken magnitude units', () {
+      final million = VoiceCommandParser.parse('ناهار ۳ میلیون شد', ['محمد']);
+      expect(million.amount, 3000000);
+      final thousand = VoiceCommandParser.parse('تاکسی ۲ هزار شد', ['محمد']);
+      expect(thousand.amount, 2000);
+    });
+
     test('keeps title even when amount is missing', () {
       final draft = VoiceCommandParser.parse('رفتیم سینما', ['محمد']);
       expect(draft.amount, isNull);
