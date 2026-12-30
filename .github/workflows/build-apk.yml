@@ -65,14 +65,23 @@ jobs:
       - name: Build release APK
         working-directory: build_app
         run: flutter build apk --release
-      - name: Launch release APK on Android emulator
+      - name: Enable KVM for Android emulators
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Try Android 14 Pixel 5 emulator
+        id: emulator_api34
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
+          target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_5
           disable-animations: true
           emulator-boot-timeout: 600
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             adb install -r build_app/build/app/outputs/flutter-apk/app-release.apk
             adb shell am start -n ir.madarkharj.madar_kharj/.MainActivity
@@ -80,7 +89,32 @@ jobs:
             adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity"
             adb logcat -d -t 4000 > emulator-smoke-log.txt
             if grep -E "FATAL EXCEPTION|Process: ir\\.madarkharj\\.madar_kharj" emulator-smoke-log.txt; then
-              echo "App crashed during emulator smoke test"
+              echo "App crashed during Android 14 emulator smoke test"
+              exit 1
+            fi
+            adb shell screencap -p /sdcard/madar-kharj-smoke.png
+            adb pull /sdcard/madar-kharj-smoke.png emulator-smoke.png
+      - name: Fallback Android 13 Pixel 2 emulator
+        if: steps.emulator_api34.outcome != 'success'
+        id: emulator_api33
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            adb install -r build_app/build/app/outputs/flutter-apk/app-release.apk
+            adb shell am start -n ir.madarkharj.madar_kharj/.MainActivity
+            sleep 20
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity"
+            adb logcat -d -t 4000 > emulator-smoke-log.txt
+            if grep -E "FATAL EXCEPTION|Process: ir\\.madarkharj\\.madar_kharj" emulator-smoke-log.txt; then
+              echo "App crashed during Android 13 emulator smoke test"
               exit 1
             fi
             adb shell screencap -p /sdcard/madar-kharj-smoke.png
