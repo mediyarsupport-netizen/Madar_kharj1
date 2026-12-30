@@ -1848,8 +1848,67 @@ class _HomeState extends State<Home> {
   }
 
   Widget profilePage() => ListView(
-    padding: const EdgeInsets.fromLTRB(18, 18, 18, 110),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 112),
     children: [
+      // هدر پروفایل با همان هویت بصری صفحه خانه
+      Row(children: [
+        const Spacer(),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFF2C9), Color(0xFFFFD477), Color(0xFFC58A35)],
+              ).createShader(bounds),
+              child: const Text(
+                'مادرخرج',
+                style: TextStyle(
+                  fontSize: 29,
+                  height: 1.15,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.7,
+                  shadows: [Shadow(color: Color(0x88E7C98A), blurRadius: 15, offset: Offset(0, 3))],
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'تو خوش بگذرون، حسابش با مادرخرج!',
+              style: TextStyle(
+                color: const Color(0xFFFFDFA0),
+                fontSize: 13,
+                height: 1.2,
+                fontWeight: FontWeight.w900,
+                shadows: [Shadow(color: gold.withOpacity(.45), blurRadius: 9)],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(width: 12),
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFFFE8AD), Color(0xFFE2B85E), Color(0xFF8C571D)],
+            ),
+            border: Border.all(color: Colors.white70, width: 1.5),
+            boxShadow: [
+              BoxShadow(color: gold.withOpacity(.38), blurRadius: 25, spreadRadius: 1, offset: Offset(0, 5)),
+              const BoxShadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 6)),
+            ],
+          ),
+          child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF182B35), size: 34),
+        ),
+      ]),
+      const SizedBox(height: 17),
       glass(child: Column(children: [
         Container(width: 78, height: 78, decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -1865,14 +1924,14 @@ class _HomeState extends State<Home> {
         Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontWeight: FontWeight.w800)),
       ])),
       const SizedBox(height: 18),
-      const Text('مدیریت برنامه', textAlign: TextAlign.right, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+      const Text('مدیریت برنامه', textAlign: TextAlign.right, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
       const SizedBox(height: 9),
       _profileAction(Icons.groups_rounded, 'مدیریت دورهمی‌ها', 'ساخت، جابه‌جایی و بایگانی دورهمی‌ها', manageGatherings, mint),
       _profileAction(Icons.document_scanner_rounded, 'اسکن فاکتور', 'ثبت از دوربین یا گالری با تشخیص متن', scanInvoice, const Color(0xFFD58BFF)),
       _profileAction(Icons.mic_rounded, 'دستیار صوتی', 'ثبت هزینه با گفتار و تأیید نهایی', voiceExpenseAssistant, const Color(0xFF62DFFF)),
       _profileAction(Icons.person_add_alt_1_rounded, 'افزودن عضو', 'اضافه‌کردن افراد به دورهمی فعال', addPerson, gold),
       const SizedBox(height: 18),
-      const Text('حریم خصوصی و ذخیره‌سازی', textAlign: TextAlign.right, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+      const Text('حریم خصوصی و ذخیره‌سازی', textAlign: TextAlign.right, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
       const SizedBox(height: 9),
       glass(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Icon(Icons.phonelink_lock_rounded, color: mint, size: 24),
@@ -1880,11 +1939,11 @@ class _HomeState extends State<Home> {
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('ذخیره‌سازی محلی و آفلاین', style: TextStyle(fontWeight: FontWeight.w800)),
           SizedBox(height: 5),
-          Text('اطلاعات دورهمی‌ها روی همین دستگاه ذخیره می‌شوند. ساخت حساب و واردکردن شماره تلفن برای استفاده از امکانات اصلی لازم نیست.', textAlign: TextAlign.right, style: TextStyle(color: Colors.white60, fontSize: 13, height: 1.6)),
+          Text('اطلاعات دورهمی‌ها روی همین دستگاه ذخیره می‌شوند. ساخت حساب و واردکردن شماره تلفن برای استفاده از امکانات اصلی لازم نیست.', textAlign: TextAlign.right, style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.7)),
         ])),
       ])),
       const SizedBox(height: 18),
-      Center(child: Text('مادرخرج · نسخه آزمایشی', style: TextStyle(color: Colors.white.withOpacity(.38), fontSize: 12))),
+      Center(child: Text('مادرخرج · نسخه آزمایشی', style: TextStyle(color: Colors.white.withOpacity(.38), fontSize: 13))),
     ],
   );
 
@@ -1895,9 +1954,9 @@ class _HomeState extends State<Home> {
         const Icon(Icons.chevron_left_rounded, color: Colors.white54),
         const Spacer(),
         Expanded(flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           const SizedBox(height: 3),
-          Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.45)),
         ])),
         const SizedBox(width: 11),
         Container(width: 40, height: 40, decoration: BoxDecoration(color: accent.withOpacity(.13), borderRadius: BorderRadius.circular(14), border: Border.all(color: accent.withOpacity(.35))), child: Icon(icon, color: accent, size: 21)),
