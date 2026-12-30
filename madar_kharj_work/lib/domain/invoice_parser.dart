@@ -42,7 +42,7 @@ class InvoiceLineItem {
 
 class InvoiceParser {
   static final _numberPattern = RegExp(
-    r'(?<![\d])\d{1,3}(?:[,٬]\d{3})+(?!\d)|(?<![\d])\d{4,}(?!\d)|(?<![\d])\d+(?:[.,]\d{1,2})?(?!\d)',
+    r'(?<![\d])\d{1,3}(?:[,٬.]\d{3})+(?:[,.]\d{1,2})?(?!\d)|(?<![\d])\d{4,}(?!\d)|(?<![\d])\d+(?:[.,]\d{1,2})?(?!\d)',
   );
 
   static String normalizeDigits(String input) {
