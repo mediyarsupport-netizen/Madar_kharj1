@@ -30,6 +30,24 @@ class MadarApp extends StatelessWidget {
     theme: ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: 'sans-serif',
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.2),
+        displayMedium: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.2),
+        displaySmall: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.25),
+        headlineLarge: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.25),
+        headlineMedium: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.3),
+        headlineSmall: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, height: 1.3),
+        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.3),
+        titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.35),
+        titleSmall: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.35),
+        bodyLarge: TextStyle(fontSize: 17, height: 1.55),
+        bodyMedium: TextStyle(fontSize: 16, height: 1.5),
+        bodySmall: TextStyle(fontSize: 14, height: 1.45),
+        labelLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3),
+        labelMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.3),
+        labelSmall: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.3),
+      ),
       scaffoldBackgroundColor: bg,
       colorScheme: ColorScheme.fromSeed(
         seedColor: mint,
@@ -774,7 +792,7 @@ class _HomeState extends State<Home> {
                     decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(12)),
                     child: SelectableText(
                       recognizedText.isEmpty ? 'متنی از تصویر تشخیص داده نشد؛ مبلغ را دستی وارد کن.' : recognizedText,
-                      style: const TextStyle(fontSize: 12, color: Colors.white70),
+                      style: const TextStyle(fontSize: 14, color: Colors.white70),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1157,7 +1175,7 @@ class _HomeState extends State<Home> {
                   duration: const Duration(milliseconds: 220),
                   style: TextStyle(
                     color: selected ? Colors.white : Colors.white.withOpacity(.68),
-                    fontSize: selected ? 10.5 : 9.5,
+                    fontSize: selected ? 13 : 12,
                     fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
                     shadows: selected ? [Shadow(color: accent.withOpacity(.65), blurRadius: 9)] : const [],
                   ),
@@ -1296,9 +1314,9 @@ class _HomeState extends State<Home> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withOpacity(.42), accent.withOpacity(.08)]), border: Border.all(color: accent.withOpacity(.48)), boxShadow: [BoxShadow(color: accent.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 5))]), child: Icon(icon, color: accent, size: 25)),
           const Spacer(),
-          Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
           const SizedBox(height: 3),
-          Text(subtitle, style: const TextStyle(fontSize: 10, color: Colors.white60)),
+          Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.white60)),
         ]),
       ),
     ),
@@ -1337,7 +1355,7 @@ class _HomeState extends State<Home> {
               'تو خوش بگذرون، حسابش با مادرخرج!',
               style: TextStyle(
                 color: const Color(0xFFFFDFA0),
-                fontSize: 11,
+                fontSize: 13,
                 height: 1.2,
                 fontWeight: FontWeight.w900,
                 shadows: [Shadow(color: gold.withOpacity(.45), blurRadius: 9)],
@@ -1408,11 +1426,11 @@ class _HomeState extends State<Home> {
                   ),
               ])))),
           const SizedBox(height: 5),
-          Text('${people.length} نفر', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          Text('${people.length} نفر', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
         ])),
       ])),
       const SizedBox(height: 19),
-      Row(children: [const Expanded(child: Text('دسترسی سریع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontSize: 11))]),
+      Row(children: [const Expanded(child: Text('دسترسی سریع', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))), Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontSize: 11))]),
       const SizedBox(height: 11),
       SizedBox(height: 116, child: ListView(scrollDirection: Axis.horizontal, children: [
         _quickTile(Icons.add_circle_outline_rounded, 'ثبت هزینه', const Color(0xFF43E0B0), openAddCostForm),
@@ -1432,7 +1450,7 @@ class _HomeState extends State<Home> {
             Container(width: 57, height: 57, decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [Color(0xFF5BE7FF), Color(0xFF294DDB)]), border: Border.all(color: Colors.white70, width: 1.4), boxShadow: [BoxShadow(color: const Color(0xFF35CFFF).withOpacity(.45), blurRadius: 24)]), child: const Icon(Icons.mic_rounded, color: Colors.white, size: 31)),
             const SizedBox(width: 13),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              const Text('دستیار صوتی هوشمند', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+              const Text('دستیار صوتی هوشمند', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
               const Text('صحبت کن، ثبت می‌کنیم...', style: TextStyle(color: Colors.white70, fontSize: 11)),
               const SizedBox(height: 7),
@@ -1446,7 +1464,7 @@ class _HomeState extends State<Home> {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(flex: 4, child: glass(padding: const EdgeInsets.all(11), child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Row(children: [
-            const Expanded(child: Text('خلاصه این ماه', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
+            const Expanded(child: Text('خلاصه این ماه', textAlign: TextAlign.right, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900))),
             Icon(Icons.trending_up_rounded, color: mint, size: 19),
           ]),
           const SizedBox(height: 12),
@@ -1459,22 +1477,22 @@ class _HomeState extends State<Home> {
               valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF41D7A5)),
             )),
             Container(width: 58, height: 58, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF102A3A))),
-            Text('${(monthExpenseRatio * 100).round()}%', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
+            Text('${(monthExpenseRatio * 100).round()}%', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
           ]))),
           const SizedBox(height: 12),
           const Text('هزینه‌های این ماه', style: TextStyle(color: Colors.white70, fontSize: 10)),
           const SizedBox(height: 3),
-          FittedBox(fit: BoxFit.scaleDown, child: Text(money(thisMonthTotal), style: const TextStyle(color: Color(0xFF78E6D1), fontSize: 14, fontWeight: FontWeight.w900))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(money(thisMonthTotal), style: const TextStyle(color: Color(0xFF78E6D1), fontSize: 16, fontWeight: FontWeight.w900))),
           const SizedBox(height: 9),
           const Divider(height: 10),
-          Row(children: [Icon(Icons.receipt_long_rounded, color: gold, size: 15), const SizedBox(width: 4), Expanded(child: Text('${costs.length} هزینه ثبت‌شده', style: const TextStyle(fontSize: 9, color: Colors.white70), textAlign: TextAlign.right))]),
+          Row(children: [Icon(Icons.receipt_long_rounded, color: gold, size: 15), const SizedBox(width: 4), Expanded(child: Text('${costs.length} هزینه ثبت‌شده', style: const TextStyle(fontSize: 11, color: Colors.white70), textAlign: TextAlign.right))]),
           const SizedBox(height: 5),
-          Row(children: [Icon(Icons.groups_rounded, color: mint, size: 15), const SizedBox(width: 4), Expanded(child: Text('${people.length} عضو', style: const TextStyle(fontSize: 9, color: Colors.white70), textAlign: TextAlign.right))]),
+          Row(children: [Icon(Icons.groups_rounded, color: mint, size: 15), const SizedBox(width: 4), Expanded(child: Text('${people.length} عضو', style: const TextStyle(fontSize: 11, color: Colors.white70), textAlign: TextAlign.right))]),
         ]))),
         const SizedBox(width: 9),
         Expanded(flex: 6, child: glass(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Row(children: [
-            const Expanded(child: Text('هزینه‌های اخیر', textAlign: TextAlign.right, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900))),
+            const Expanded(child: Text('هزینه‌های اخیر', textAlign: TextAlign.right, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900))),
             Icon(Icons.access_time_rounded, color: Colors.white70, size: 18),
           ]),
           const SizedBox(height: 9),
@@ -1505,9 +1523,9 @@ class _HomeState extends State<Home> {
       const Icon(Icons.chevron_left_rounded, color: Colors.white54, size: 16),
       const SizedBox(width: 3),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(e['title']?.toString() ?? 'هزینه', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
-        Text('توسط ${e['payer'] ?? '—'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, color: Colors.white60)),
-        Text(money((e['amount'] as num?)?.toInt() ?? 0), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF76E5C5), fontWeight: FontWeight.w900)),
+        Text(e['title']?.toString() ?? 'هزینه', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        Text('توسط ${e['payer'] ?? '—'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white60)),
+        Text(money((e['amount'] as num?)?.toInt() ?? 0), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF76E5C5), fontWeight: FontWeight.w900)),
       ])),
     ]),
   )));
@@ -1519,7 +1537,7 @@ class _HomeState extends State<Home> {
       child: Ink(width: 105, padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 12), decoration: BoxDecoration(borderRadius: BorderRadius.circular(23), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withOpacity(.30), const Color(0xFF142A3C).withOpacity(.96), Colors.white.withOpacity(.035)]), border: Border.all(color: accent.withOpacity(.55), width: 1.2), boxShadow: [BoxShadow(color: accent.withOpacity(.19), blurRadius: 19, offset: const Offset(0, 7)), const BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 6))]), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, size: 33, color: accent, shadows: [Shadow(color: accent.withOpacity(.65), blurRadius: 15)]),
         const SizedBox(height: 8),
-        Text(title, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+        Text(title, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
       ])),
     )),
   );
@@ -1528,8 +1546,8 @@ class _HomeState extends State<Home> {
     Icon(icon, color: const Color(0xFFC2F4E3), size: 17),
     const SizedBox(width: 7),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-      Text(label, style: const TextStyle(fontSize: 9, color: Colors.white60)),
+      Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
+      Text(label, style: const TextStyle(fontSize: 11, color: Colors.white60)),
     ])),
   ]);
 
@@ -1723,7 +1741,7 @@ class _HomeState extends State<Home> {
     return glass(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('تاریخچه پرداخت‌های ثبت‌شده', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text('تاریخچه پرداخت‌های ثبت‌شده', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         ...settlements.reversed.map((raw) {
           final item = SettlementRecord.fromJson(raw);
@@ -1755,7 +1773,7 @@ class _HomeState extends State<Home> {
       final active = balances.entries.where((e) => e.value != 0).toList()
         ..sort((a, b) => b.value.compareTo(a.value));
       return glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('تسویه پیشنهادی', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const Text('تسویه پیشنهادی', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         const Text('محاسبه بر اساس تقسیم مساوی بین اعضای ثبت‌شده برای هر هزینه',
           style: TextStyle(color: Colors.white60, fontSize: 12)),
@@ -1814,14 +1832,14 @@ class _HomeState extends State<Home> {
         Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontWeight: FontWeight.w800)),
       ])),
       const SizedBox(height: 18),
-      const Text('مدیریت برنامه', textAlign: TextAlign.right, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+      const Text('مدیریت برنامه', textAlign: TextAlign.right, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
       const SizedBox(height: 9),
       _profileAction(Icons.groups_rounded, 'مدیریت دورهمی‌ها', 'ساخت، جابه‌جایی و بایگانی دورهمی‌ها', manageGatherings, mint),
       _profileAction(Icons.document_scanner_rounded, 'اسکن فاکتور', 'ثبت از دوربین یا گالری با تشخیص متن', scanInvoice, const Color(0xFFD58BFF)),
       _profileAction(Icons.mic_rounded, 'دستیار صوتی', 'ثبت هزینه با گفتار و تأیید نهایی', voiceExpenseAssistant, const Color(0xFF62DFFF)),
       _profileAction(Icons.person_add_alt_1_rounded, 'افزودن عضو', 'اضافه‌کردن افراد به دورهمی فعال', addPerson, gold),
       const SizedBox(height: 18),
-      const Text('حریم خصوصی و ذخیره‌سازی', textAlign: TextAlign.right, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+      const Text('حریم خصوصی و ذخیره‌سازی', textAlign: TextAlign.right, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
       const SizedBox(height: 9),
       glass(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Icon(Icons.phonelink_lock_rounded, color: mint, size: 24),
@@ -1829,7 +1847,7 @@ class _HomeState extends State<Home> {
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('ذخیره‌سازی محلی و آفلاین', style: TextStyle(fontWeight: FontWeight.w800)),
           SizedBox(height: 5),
-          Text('اطلاعات دورهمی‌ها روی همین دستگاه ذخیره می‌شوند. ساخت حساب و واردکردن شماره تلفن برای استفاده از امکانات اصلی لازم نیست.', textAlign: TextAlign.right, style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6)),
+          Text('اطلاعات دورهمی‌ها روی همین دستگاه ذخیره می‌شوند. ساخت حساب و واردکردن شماره تلفن برای استفاده از امکانات اصلی لازم نیست.', textAlign: TextAlign.right, style: TextStyle(color: Colors.white60, fontSize: 13, height: 1.6)),
         ])),
       ])),
       const SizedBox(height: 18),
