@@ -116,7 +116,17 @@ class _HomeState extends State<Home> {
   final titleCtrl = TextEditingController();
   final amountCtrl = TextEditingController();
   int tab = 0;
-  int get total => costs.fold(0, (s,e) => s + (e['amount'] as int));
+  int get total => costs.fold(0, (s,e) => s + ((e['amount'] as num?)?.toInt() ?? 0));
+  int get thisMonthTotal {
+    final now = DateTime.now();
+    return costs.where((e) {
+      final raw = e['createdAt']?.toString();
+      if (raw == null) return false;
+      final date = DateTime.tryParse(raw);
+      return date != null && date.year == now.year && date.month == now.month;
+    }).fold(0, (sum, e) => sum + ((e['amount'] as num?)?.toInt() ?? 0));
+  }
+  double get monthExpenseRatio => total == 0 ? 0 : (thisMonthTotal / total).clamp(0.0, 1.0);
   String money(int n) => '${n.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')} تومان';
 
   @override void initState() { super.initState(); load(); }
@@ -950,6 +960,7 @@ class _HomeState extends State<Home> {
                     final expense = <String, dynamic>{
                       'title': titleCtrl.text.trim(),
                       'amount': amount,
+                      'createdAt': DateTime.now().toIso8601String(),
                       'payer': paidBy.keys.first,
                       'participants': selectedParticipants.toList(),
                       'allocation': allocation.toJson(),
@@ -1158,14 +1169,20 @@ class _HomeState extends State<Home> {
           ]),
           const SizedBox(height: 12),
           Center(child: SizedBox(width: 82, height: 82, child: Stack(alignment: Alignment.center, children: [
-            Container(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFF21C8E8), Color(0xFF41D7A5), Color(0xFFFFB34F), Color(0xFFE65CA8), Color(0xFF21C8E8)]))),
-            Container(width: 54, height: 54, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF102A3A))),
-            const Icon(Icons.pie_chart_rounded, color: Colors.white70, size: 23),
+            SizedBox(width: 82, height: 82, child: CircularProgressIndicator(
+              value: monthExpenseRatio,
+              strokeWidth: 10,
+              strokeCap: StrokeCap.round,
+              backgroundColor: Colors.white12,
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF41D7A5)),
+            )),
+            Container(width: 58, height: 58, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF102A3A))),
+            Text('${(monthExpenseRatio * 100).round()}%', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
           ]))),
           const SizedBox(height: 12),
-          const Text('کل هزینه‌ها', style: TextStyle(color: Colors.white70, fontSize: 10)),
+          const Text('هزینه‌های این ماه', style: TextStyle(color: Colors.white70, fontSize: 10)),
           const SizedBox(height: 3),
-          FittedBox(fit: BoxFit.scaleDown, child: Text(money(total), style: const TextStyle(color: Color(0xFF78E6D1), fontSize: 14, fontWeight: FontWeight.w900))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(money(thisMonthTotal), style: const TextStyle(color: Color(0xFF78E6D1), fontSize: 14, fontWeight: FontWeight.w900))),
           const SizedBox(height: 9),
           const Divider(height: 10),
           Row(children: [Icon(Icons.receipt_long_rounded, color: gold, size: 15), const SizedBox(width: 4), Expanded(child: Text('${costs.length} هزینه ثبت‌شده', style: const TextStyle(fontSize: 9, color: Colors.white70), textAlign: TextAlign.right))]),
@@ -1194,7 +1211,7 @@ class _HomeState extends State<Home> {
     ],
   );
 
-  Widget _compactCostTile(Map<String, dynamic> e) => Container(
+  Widget _compactCostTile(Map<String, dynamic> e) => Material(color: Colors.transparent, child: InkWell(onTap: () => setState(() => tab = 2), borderRadius: BorderRadius.circular(15), child: Container(
     margin: const EdgeInsets.only(bottom: 6),
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
     decoration: BoxDecoration(
@@ -1211,7 +1228,7 @@ class _HomeState extends State<Home> {
         Text(money((e['amount'] as num?)?.toInt() ?? 0), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF76E5C5), fontWeight: FontWeight.w900)),
       ])),
     ]),
-  );
+  )));
 
   Widget _quickTile(IconData icon, String title, Color accent, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(left: 9),
