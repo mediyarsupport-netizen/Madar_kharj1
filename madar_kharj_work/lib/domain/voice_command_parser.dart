@@ -82,7 +82,7 @@ class VoiceCommandParser {
         _numbers.containsKey(word) ||
         word == 'هزار' || word == 'میلیون' ||
         RegExp(r'^\d+[\d.]*$').hasMatch(word));
-    var titleWords = numberStart > 0 ? words.take(numberStart).toList() : <String>[];
+    var titleWords = numberStart >= 0 ? words.take(numberStart).toList() : words.toList();
     const fillers = {'دیشب', 'امشب', 'امروز', 'دیروز', 'رفتیم', 'رفت', 'به', 'یه', 'یک', 'برای', 'با'};
     titleWords = titleWords.where((word) => !fillers.contains(word) && word != payer).toList();
     final title = titleWords.join(' ').trim();
