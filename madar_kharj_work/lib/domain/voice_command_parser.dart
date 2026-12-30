@@ -60,9 +60,9 @@ class VoiceCommandParser {
     String? payer;
     for (final person in people) {
       final name = RegExp.escape(normalize(person).trim());
-      final boundedName = '(?:^|\\s)$name(?:\\s|$)';
+      final boundedName = '(?:^|\\s)$name(?:\\s|\$)';
       if (RegExp('$boundedName\\s*(?:پرداخت کرد|حساب کرد|کارت کشید|داد)').hasMatch(nameText) ||
-          RegExp('(?:پرداخت کرد|حساب کرد|کارت کشید)\\s*$name(?:\\s|$)').hasMatch(nameText)) {
+          RegExp('(?:پرداخت کرد|حساب کرد|کارت کشید)\\s*$name(?:\\s|\$)').hasMatch(nameText)) {
         payer = person;
         break;
       }
@@ -71,7 +71,7 @@ class VoiceCommandParser {
     final mentionedPeople = <String>{};
     for (final person in people) {
       final name = RegExp.escape(normalize(person).trim());
-      if (name.isNotEmpty && RegExp('(?:^|\\s)$name(?:\\s|$)').hasMatch(nameText)) {
+      if (name.isNotEmpty && RegExp('(?:^|\\s)$name(?:\\s|\$)').hasMatch(nameText)) {
         mentionedPeople.add(person);
       }
     }
