@@ -14,6 +14,7 @@ void main() {
       expect(draft.lineItems.first.description, 'Coffee');
       expect(draft.lineItems.first.quantity, 2);
       expect(draft.lineItems.first.amount, 120000);
+      expect(draft.lineItems.length, 2);
     });
 
     test('uses the largest amount as a fallback suggestion', () {
