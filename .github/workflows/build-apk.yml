@@ -42,6 +42,14 @@ jobs:
           if [ -f build_app/android/app/build.gradle ]; then
             sed -i 's/minifyEnabled true/minifyEnabled false/g' build_app/android/app/build.gradle
           fi
+      - name: Download offline Persian and English OCR models
+        run: |
+          mkdir -p build_app/assets/tessdata
+          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/fas.traineddata -o build_app/assets/tessdata/fas.traineddata
+          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata -o build_app/assets/tessdata/eng.traineddata
+          cat > build_app/assets/tessdata_config.json <<'EOF'
+          {"files":["fas.traineddata","eng.traineddata"]}
+          EOF
       - name: Resolve packages
         working-directory: build_app
         run: flutter pub get
