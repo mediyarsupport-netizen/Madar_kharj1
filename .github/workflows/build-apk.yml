@@ -34,16 +34,27 @@ jobs:
           mkdir -p build_app/test
           if [ -d madar_kharj_work/test ]; then cp -R madar_kharj_work/test/. build_app/test/; fi
           cp madar_kharj_work/pubspec.yaml build_app/pubspec.yaml
-      - name: Configure Android microphone permission and speech service query
+      - name: Configure Android camera, microphone and network permissions
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('build_app/android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
-          if 'android.permission.RECORD_AUDIO' not in s:
-              permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
-              queries = '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
-              s = s.replace('<application', permission + queries + '<application', 1)
+          permissions = [
+              'android.permission.CAMERA',
+              'android.permission.RECORD_AUDIO',
+              'android.permission.INTERNET',
+          ]
+          additions = ''.join(
+              f'    <uses-permission android:name="{permission}" />\\n'
+              for permission in permissions
+              if f'android:name="{permission}"' not in s
+          )
+          if additions:
+              s = s.replace('<application', additions + '<application', 1)
+          if 'android.speech.RecognitionService' not in s:
+              queries = '    <queries>\\n        <intent>\\n            <action android:name="android.speech.RecognitionService" />\\n        </intent>\\n    </queries>\\n'
+              s = s.replace('<application', queries + '<application', 1)
           p.write_text(s)
           PY
       - name: Download offline Persian and English OCR models
@@ -65,6 +76,13 @@ jobs:
       - name: Build release APK
         working-directory: build_app
         run: flutter build apk --release
+      - name: Upload APK artifact immediately after build
+        uses: actions/upload-artifact@v4
+        if: success() && hashFiles('build_app/build/app/outputs/flutter-apk/app-release.apk') != ''
+        with:
+          name: madar-kharj-android-apk
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
       - name: Enable KVM for Android emulators
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -128,10 +146,3 @@ jobs:
             emulator-smoke.png
             emulator-smoke-log.txt
           if-no-files-found: warn
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        if: always() && hashFiles('build_app/build/app/outputs/flutter-apk/app-release.apk') != ''
-        with:
-          name: madar-kharj-android-apk
-          path: build_app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
