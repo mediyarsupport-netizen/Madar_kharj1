@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
+import 'package:tesseract_ocr/tesseract_ocr.dart';
+import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
@@ -383,13 +385,27 @@ class _HomeState extends State<Home> {
     try {
       final image = await ImagePicker().pickImage(source: source, imageQuality: 90, maxWidth: 2400);
       if (image == null || !mounted) return;
-      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      late final String recognizedText;
+      String recognizedText;
       try {
-        final result = await recognizer.processImage(InputImage.fromFilePath(image.path));
-        recognizedText = result.text;
-      } finally {
-        await recognizer.close();
+        recognizedText = await TesseractOcr.extractText(
+          image.path,
+          config: const OCRConfig(
+            language: 'fas+eng',
+            engine: OCREngine.tesseract,
+            options: {'tessedit_pageseg_mode': '6', 'preserve_interword_spaces': '1'},
+          ),
+        );
+        if (recognizedText.trim().isEmpty) {
+          throw StateError('Tesseract returned no text');
+        }
+      } catch (_) {
+        final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+        try {
+          final result = await recognizer.processImage(InputImage.fromFilePath(image.path));
+          recognizedText = result.text;
+        } finally {
+          await recognizer.close();
+        }
       }
       final draft = InvoiceParser.parse(recognizedText);
       final titleDraft = TextEditingController(text: draft.suggestedTitle);
@@ -447,7 +463,7 @@ class _HomeState extends State<Home> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'خواندن متن در این مرحله روی گوشی انجام می‌شود و به اینترنت نیاز ندارد. تشخیص حروف فارسی هنوز محدود است؛ قبل از ثبت، مبلغ و متن را بررسی کن.',
+                    'خواندن متن فارسی و انگلیسی روی گوشی و بدون اینترنت انجام می‌شود؛ کیفیت عکس روی دقت اثر دارد، پس مبلغ و متن را پیش از ثبت بررسی کن.',
                     style: TextStyle(color: Colors.white54, fontSize: 11),
                   ),
                 ],
