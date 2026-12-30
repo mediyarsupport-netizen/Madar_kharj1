@@ -1099,14 +1099,34 @@ class _HomeState extends State<Home> {
       ]),
       const SizedBox(height: 17),
       glass(child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
           const Text('موجودی دورهمی فعلی', style: TextStyle(color: Colors.white70, fontSize: 12)),
-          const SizedBox(height: 7),
-          Text(money(total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFFFFE4A9))),
-          const SizedBox(height: 9),
-          Row(children: [Icon(Icons.groups_rounded, color: mint, size: 17), const SizedBox(width: 5), Text('${people.length} عضو', style: const TextStyle(color: Colors.white70, fontSize: 11)), const SizedBox(width: 12), Icon(Icons.receipt_long_rounded, color: mint, size: 16), const SizedBox(width: 5), Text('${costs.length} هزینه', style: const TextStyle(color: Colors.white70, fontSize: 11))]),
+          const SizedBox(height: 8),
+          Text(money(total), textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFFFE4A9))),
+          const SizedBox(height: 3),
+          const Text('تومان', style: TextStyle(color: Colors.white70, fontSize: 11)),
         ])),
-        Container(width: 66, height: 66, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF39D9F4).withOpacity(.10), border: Border.all(color: const Color(0xFF67DFFF).withOpacity(.55), width: 1.5), boxShadow: [BoxShadow(color: const Color(0xFF22BDEB).withOpacity(.22), blurRadius: 25)]), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF65DFFF), size: 34)),
+        Container(width: 1, height: 86, margin: const EdgeInsets.symmetric(horizontal: 10), color: Colors.white.withOpacity(.24)),
+        Expanded(child: Column(children: [
+          const Text('تعداد اعضا', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(height: 9),
+          SizedBox(height: 43, child: Center(child: people.isEmpty
+            ? Icon(Icons.groups_rounded, color: mint.withOpacity(.8), size: 34)
+            : SizedBox(height: 43, child: Stack(alignment: Alignment.center, children: [
+                for (var i = 0; i < (people.length > 4 ? 4 : people.length); i++)
+                  Positioned(
+                    left: 7.0 + i * 23,
+                    child: Container(
+                      width: 39, height: 39,
+                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [ [const Color(0xFF5B7CE2), const Color(0xFF2A9D8F), const Color(0xFFB66BD4), const Color(0xFFDA9853)][i], const Color(0xFF152B40)]), border: Border.all(color: Colors.white70, width: 1.4)),
+                      alignment: Alignment.center,
+                      child: Text(people[i].characters.first, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                    ),
+                  ),
+              ])))),
+          const SizedBox(height: 5),
+          Text('${people.length} نفر', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        ])),
       ])),
       const SizedBox(height: 19),
       Row(children: [const Expanded(child: Text('دسترسی سریع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontSize: 11))]),
