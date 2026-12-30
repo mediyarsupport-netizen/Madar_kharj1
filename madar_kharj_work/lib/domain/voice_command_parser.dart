@@ -53,11 +53,14 @@ class VoiceCommandParser {
     final participantCount = participantMatch == null
         ? null : _numberValue(participantMatch.group(1)!);
 
+    final nameText = normalized.replaceAll(RegExp(r'[^\\p{L}\\p{N}]', unicode: true), ' ')
+        .replaceAll(RegExp(r'\\s+'), ' ').trim();
     String? payer;
     for (final person in people) {
       final name = RegExp.escape(normalize(person).trim());
-      if (RegExp('$name\\s*(?:پرداخت کرد|حساب کرد|کارت کشید|داد)').hasMatch(normalized) ||
-          RegExp('(?:پرداخت کرد|حساب کرد|کارت کشید)\\s*$name').hasMatch(normalized)) {
+      final boundedName = '(?:^|\\\\s)$name(?:\\\\s|$)';
+      if (RegExp('$boundedName\\\\s*(?:پرداخت کرد|حساب کرد|کارت کشید|داد)').hasMatch(nameText) ||
+          RegExp('(?:پرداخت کرد|حساب کرد|کارت کشید)\\\\s*$name(?:\\\\s|$)').hasMatch(nameText)) {
         payer = person;
         break;
       }
@@ -65,10 +68,10 @@ class VoiceCommandParser {
 
     final mentionedPeople = <String>{};
     for (final person in people) {
-      final name = _normName(person);
-      if (name.isEmpty) continue;
-      final tokens = words.map(_normName).toList();
-      if (tokens.contains(name)) mentionedPeople.add(person);
+      final name = RegExp.escape(normalize(person).trim());
+      if (name.isNotEmpty && RegExp('(?:^|\\\\s)$name(?:\\\\s|$)').hasMatch(nameText)) {
+        mentionedPeople.add(person);
+      }
     }
     Set<String>? participants;
     if (participantCount != null && participantCount > 0) {
