@@ -1288,7 +1288,7 @@ class _HomeState extends State<Home> {
         _quickTile(Icons.document_scanner_rounded, 'اسکن فاکتور', const Color(0xFFD58BFF), scanInvoice),
         _quickTile(Icons.calculate_rounded, 'تقسیم هزینه', const Color(0xFF39C8FF), addCost),
         _quickTile(Icons.handshake_rounded, 'تسویه حساب', const Color(0xFFFFC36F), addSettlement),
-        _quickTile(Icons.bar_chart_rounded, 'گزارش‌ها', const Color(0xFF9D9BFF), () => setState(() => tab = 3)),
+        _quickTile(Icons.bar_chart_rounded, 'گزارش‌ها', const Color(0xFF9D9BFF), () => setState(() => tab = 2)),
       ])),
       const SizedBox(height: 15),
       Material(color: Colors.transparent, child: InkWell(
@@ -1353,7 +1353,7 @@ class _HomeState extends State<Home> {
             ...costs.reversed.take(3).map((e) => _compactCostTile(e)),
           const SizedBox(height: 3),
           Align(alignment: Alignment.centerRight, child: TextButton(
-            onPressed: () => setState(() => tab = 2),
+            onPressed: () => setState(() => tab = 3),
             style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
             child: const Text('مشاهده همه', style: TextStyle(fontSize: 10)),
           )),
@@ -1362,7 +1362,7 @@ class _HomeState extends State<Home> {
     ],
   );
 
-  Widget _compactCostTile(Map<String, dynamic> e) => Material(color: Colors.transparent, child: InkWell(onTap: () => setState(() => tab = 2), borderRadius: BorderRadius.circular(15), child: Container(
+  Widget _compactCostTile(Map<String, dynamic> e) => Material(color: Colors.transparent, child: InkWell(onTap: () => setState(() => tab = 3), borderRadius: BorderRadius.circular(15), child: Container(
     margin: const EdgeInsets.only(bottom: 6),
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
     decoration: BoxDecoration(
