@@ -120,8 +120,8 @@ class InvoiceParser {
     final candidates = <int>[];
     final items = <InvoiceLineItem>[];
     int? subtotal, tax, discount, explicitTotal;
-    var rialEvidence = 0;
-    var tomanEvidence = 0;
+    var rialEvidence = RegExp(r'ریال|rial|rials').allMatches(_label(rawText)).length;
+    var tomanEvidence = RegExp(r'تومان|تومن|toman|tomans').allMatches(_label(rawText)).length;
     var explicitTotalFound = false;
 
     for (final line in lines) {
@@ -211,7 +211,7 @@ class InvoiceParser {
     if (items.isNotEmpty) confidence += 10;
     if (lines.length >= 3) confidence += 10;
     if (warnings.isNotEmpty) confidence -= warnings.length * 8;
-    confidence = confidence.clamp(0, 100);
+    confidence = confidence.clamp(0, 100).toInt();
 
     return InvoiceDraft(
       rawText: rawText,
