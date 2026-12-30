@@ -67,7 +67,7 @@ class VoiceCommandParser {
     final mentionedPeople = people.where((person) =>
         normalized.contains(normalize(person).toLowerCase())).toSet();
     Set<String>? participants;
-    if (participantCount == people.length && participantCount > 0) {
+    if (participantCount != null && participantCount == people.length && participantCount > 0) {
       participants = people.toSet();
     } else if (participantCount != null &&
         participantCount > 0 &&
