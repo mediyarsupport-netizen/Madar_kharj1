@@ -46,14 +46,14 @@ jobs:
               'android.permission.INTERNET',
           ]
           additions = ''.join(
-              f'    <uses-permission android:name="{permission}" />\\n'
+              f'    <uses-permission android:name="{permission}" />\n'
               for permission in permissions
               if f'android:name="{permission}"' not in s
           )
           if additions:
               s = s.replace('<application', additions + '<application', 1)
           if 'android.speech.RecognitionService' not in s:
-              queries = '    <queries>\\n        <intent>\\n            <action android:name="android.speech.RecognitionService" />\\n        </intent>\\n    </queries>\\n'
+              queries = '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
               s = s.replace('<application', queries + '<application', 1)
           p.write_text(s)
           PY
