@@ -40,6 +40,10 @@ jobs:
           mkdir -p build_app/test
           if [ -d madar_kharj_work/test ]; then cp -R madar_kharj_work/test/. build_app/test/; fi
           cp madar_kharj_work/pubspec.yaml build_app/pubspec.yaml
+          if [ -d madar_kharj_work/assets ]; then
+            mkdir -p build_app/assets
+            cp -R madar_kharj_work/assets/. build_app/assets/
+          fi
       - name: Configure Android camera, microphone and network permissions
         run: |
           python3 - <<'PY'
