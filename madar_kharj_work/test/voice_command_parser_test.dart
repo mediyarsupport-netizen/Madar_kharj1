@@ -58,11 +58,11 @@ void main() {
       expect(VoiceCommandParser.parse('تاکسی ۲ هزار شد', ['محمد']).amount, 2000);
     });
 
-    test('supports decimal million phrase', () {
-      expect(VoiceCommandParser.parse('خرید سه و نیم میلیون تومان شد', ['محمد']).amount, 3000000);
+    test('parses three and a half million toman', () {
+      expect(VoiceCommandParser.parse('خرید سه و نیم میلیون تومان شد', ['محمد']).amount, 3500000);
     });
 
-    test('parses three and a half million toman', () {\n      expect(VoiceCommandParser.parse('خرید سه و نیم میلیون تومان شد', ['محمد']).amount, 3500000);\n    });\n\n    test('keeps title when amount is missing', () {
+    test('keeps title when amount is missing', () {
       final draft = VoiceCommandParser.parse('رفتیم سینما', ['محمد']);
       expect(draft.amount, isNull);
       expect(draft.payer, isNull);
