@@ -59,7 +59,12 @@ void main() {
       expect(draft.suggestedTotal, 1251);
     });
 
-    test('uses the labelled total value rather than a later payment amount', () {\n      final draft = InvoiceParser.parse('فروشگاه\\nقابل پرداخت ۱۲۵۰۰۰ پرداخت نقدی ۵۰۰۰۰ تومان');\n      expect(draft.suggestedTotal, 125000);\n    });\n\n    test('keeps empty scans without inventing a total', () {
+    test('uses the labelled total value rather than a later payment amount', () {
+      final draft = InvoiceParser.parse('فروشگاه\nقابل پرداخت ۱۲۵۰۰۰ پرداخت نقدی ۵۰۰۰۰ تومان');
+      expect(draft.suggestedTotal, 125000);
+    });
+
+    test('keeps empty scans without inventing a total', () {
       final draft = InvoiceParser.parse('');
       expect(draft.suggestedTotal, isNull);
       expect(draft.amountCandidates, isEmpty);
