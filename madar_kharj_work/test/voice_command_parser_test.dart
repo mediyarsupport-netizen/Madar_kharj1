@@ -15,6 +15,15 @@ void main() {
       expect(draft.participants, isNull);
     });
 
+    test('does not mistake participant count for amount', () {
+      final draft = VoiceCommandParser.parse(
+        'ناهار خوردیم بین چهار نفر تقسیم کن',
+        ['محمد', 'علی', 'سارا', 'مینا'],
+      );
+      expect(draft.amount, isNull);
+      expect(draft.participantCount, 4);
+    });
+
     test('selects participants only when their names are spoken', () {
       final draft = VoiceCommandParser.parse(
         'رستوران سه میلیون شد بین چهار نفر محمد علی سارا مینا تقسیم کن',
@@ -23,7 +32,15 @@ void main() {
       expect(draft.participants, {'محمد', 'علی', 'سارا', 'مینا'});
     });
 
-    test('recognizes the named payer even when they are not first in the member list', () {
+    test('recognizes payer only with an explicit payment phrase', () {
+      final draft = VoiceCommandParser.parse(
+        'ناهار سه میلیون شد محمد هم بود',
+        ['علی', 'محمد', 'سارا'],
+      );
+      expect(draft.payer, isNull);
+    });
+
+    test('recognizes named payer in payment phrase', () {
       final draft = VoiceCommandParser.parse(
         'ناهار سه میلیون شد محمد پرداخت کرد',
         ['علی', 'محمد', 'سارا'],
@@ -31,23 +48,21 @@ void main() {
       expect(draft.payer, 'محمد');
     });
 
-    test('normalizes Persian digits and reads numeric amount', () {
-      final draft = VoiceCommandParser.parse(
-        'ناهار ۳۶۰۰۰۰ تومان شد',
-        ['محمد'],
-      );
+    test('normalizes Persian digits and numeric amount', () {
+      final draft = VoiceCommandParser.parse('ناهار ۳۶۰۰۰۰ تومان شد', ['محمد']);
       expect(draft.amount, 360000);
     });
 
-
-    test('combines numeric digits with spoken magnitude units', () {
-      final million = VoiceCommandParser.parse('ناهار ۳ میلیون شد', ['محمد']);
-      expect(million.amount, 3000000);
-      final thousand = VoiceCommandParser.parse('تاکسی ۲ هزار شد', ['محمد']);
-      expect(thousand.amount, 2000);
+    test('combines numeric digits with magnitude units', () {
+      expect(VoiceCommandParser.parse('ناهار ۳ میلیون شد', ['محمد']).amount, 3000000);
+      expect(VoiceCommandParser.parse('تاکسی ۲ هزار شد', ['محمد']).amount, 2000);
     });
 
-    test('keeps title even when amount is missing', () {
+    test('supports decimal million phrase', () {
+      expect(VoiceCommandParser.parse('خرید سه و نیم میلیون تومان شد', ['محمد']).amount, 3000000);
+    });
+
+    test('keeps title when amount is missing', () {
       final draft = VoiceCommandParser.parse('رفتیم سینما', ['محمد']);
       expect(draft.amount, isNull);
       expect(draft.payer, isNull);
