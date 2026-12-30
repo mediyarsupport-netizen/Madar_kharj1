@@ -33,7 +33,12 @@ class _HomeState extends State<Home> {
   final costs = <Map<String,dynamic>>[];
   final gatherings = <Gathering>[];
   String activeGatheringId = 'default';
-  Gathering? get activeGathering => gatherings.where((g) => g.id == activeGatheringId).firstOrNull;
+  Gathering? get activeGathering {
+    for (final gathering in gatherings) {
+      if (gathering.id == activeGatheringId) return gathering;
+    }
+    return null;
+  }
   final localStore = LocalStore();
   final personCtrl = TextEditingController();
   final titleCtrl = TextEditingController();
