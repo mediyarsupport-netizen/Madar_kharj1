@@ -1114,8 +1114,8 @@ class _HomeState extends State<Home> {
               children: [
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 260),
-                  width: selected ? 39 : 35,
-                  height: selected ? 36 : 33,
+                  width: index == 0 ? (selected ? 45 : 40) : (selected ? 39 : 35),
+                  height: index == 0 ? (selected ? 42 : 37) : (selected ? 36 : 33),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(selected ? 13 : 12),
                     gradient: LinearGradient(
@@ -1135,7 +1135,7 @@ class _HomeState extends State<Home> {
                   ),
                   child: Icon(
                     icon,
-                    size: selected ? 23 : 21,
+                    size: index == 0 ? (selected ? 26 : 23) : (selected ? 23 : 21),
                     color: selected ? Colors.white : Colors.white.withOpacity(.78),
                     shadows: [Shadow(color: accent.withOpacity(.75), blurRadius: selected ? 12 : 6)],
                   ),
@@ -1160,7 +1160,7 @@ class _HomeState extends State<Home> {
   }
 
   @override Widget build(BuildContext context) {
-    // گزارش در جایگاه مرکزی نوار پایین قرار گرفته است.
+    // ترتیب صفحات با شناسه تب‌ها ثابت می‌ماند؛ فقط جای آیتم خانه در نوار وسط است.
     final pages = [homePage(), peoplePage(), reportPage(), costsPage(), profilePage()];
     return Scaffold(
       body: Stack(children:[
@@ -1203,9 +1203,9 @@ class _HomeState extends State<Home> {
                 height: 78,
                 child: Row(
                   children: [
-                    _glassNavItem(index:0, icon:Icons.grid_view_rounded, label:'خانه', accent:mint),
                     _glassNavItem(index:1, icon:Icons.groups_rounded, label:'اعضا', accent:const Color(0xFF8EDFCB)),
                     _glassNavItem(index:2, icon:Icons.pie_chart_rounded, label:'گزارش', accent:const Color(0xFF71D8F4)),
+                    _glassNavItem(index:0, icon:Icons.home_rounded, label:'خانه', accent:mint),
                     _glassNavItem(index:3, icon:Icons.receipt_long_rounded, label:'هزینه‌ها', accent:const Color(0xFFD39AFF)),
                     _glassNavItem(index:4, icon:Icons.person_rounded, label:'پروفایل', accent:gold),
                   ],
