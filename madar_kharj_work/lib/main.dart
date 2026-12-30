@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'data/local_store.dart';
 import 'domain/gathering.dart';
+import 'domain/expense_allocation.dart';
 import 'domain/settlement_engine.dart';
 
 void main() => runApp(const MadarApp());
@@ -337,9 +338,204 @@ class _HomeState extends State<Home> {
     Navigator.pop(dialogContext);
   }
   Future<void> addCost() async {
-    titleCtrl.clear(); amountCtrl.clear();
-    String? payer = people.isEmpty ? null : people.first;
-    await showDialog(context:context,builder:(c)=>StatefulBuilder(builder:(c,refresh)=>AlertDialog(title:const Text('ثبت هزینه'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:titleCtrl,decoration:const InputDecoration(labelText:'عنوان هزینه')),TextField(controller:amountCtrl,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ به تومان')),const SizedBox(height:8),DropdownButtonFormField<String>(value:payer,items:people.map((p)=>DropdownMenuItem(value:p,child:Text(p))).toList(),onChanged:(v)=>refresh(()=>payer=v),decoration:const InputDecoration(labelText:'پرداخت‌کننده'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('لغو')),FilledButton(onPressed:(){final a=int.tryParse(amountCtrl.text.replaceAll(',',''));if(titleCtrl.text.trim().isNotEmpty&&a!=null&&a>0&&payer!=null){setState(()=>costs.add({'title':titleCtrl.text.trim(),'amount':a,'payer':payer,'participants':List<String>.from(people)}));save();}Navigator.pop(c);},child:const Text('ثبت'))])));
+    if (people.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
+      );
+      return;
+    }
+    titleCtrl.clear();
+    amountCtrl.clear();
+    final selectedPayers = <String>{people.first};
+    final selectedParticipants = <String>{...people};
+    final payerControllers = <String, TextEditingController>{
+      for (final person in people) person: TextEditingController(),
+    };
+    final shareControllers = <String, TextEditingController>{
+      for (final person in people) person: TextEditingController(),
+    };
+    var customShares = false;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, refresh) => AlertDialog(
+            title: const Text('ثبت هزینه'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(controller: titleCtrl,
+                      decoration: const InputDecoration(labelText: 'عنوان هزینه')),
+                    TextField(
+                      controller: amountCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'مبلغ کل به تومان'),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text('چه کسانی پرداخت کردند؟',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    ...people.map((person) => Column(
+                      children: [
+                        CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          value: selectedPayers.contains(person),
+                          title: Text(person),
+                          onChanged: (checked) => refresh(() {
+                            if (checked == true) {
+                              selectedPayers.add(person);
+                            } else if (selectedPayers.length > 1) {
+                              selectedPayers.remove(person);
+                              payerControllers[person]!.clear();
+                            }
+                          }),
+                        ),
+                        if (selectedPayers.contains(person))
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12, bottom: 8),
+                            child: TextField(
+                              controller: payerControllers[person],
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: 'مبلغ پرداختی $person',
+                                suffixText: 'تومان',
+                              ),
+                            ),
+                          ),
+                      ],
+                    )),
+                    const Divider(height: 24),
+                    const Text('سهم چه کسانی محاسبه بشه؟',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                    ...people.map((person) => CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: selectedParticipants.contains(person),
+                      title: Text(person),
+                      onChanged: (checked) => refresh(() {
+                        if (checked == true) {
+                          selectedParticipants.add(person);
+                        } else {
+                          selectedParticipants.remove(person);
+                          shareControllers[person]!.clear();
+                        }
+                      }),
+                    )),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('تقسیم سهم به‌صورت سفارشی'),
+                      subtitle: const Text('خاموش: تقسیم مساوی بین افراد انتخاب‌شده'),
+                      value: customShares,
+                      onChanged: (value) => refresh(() => customShares = value),
+                    ),
+                    if (customShares)
+                      ...people.where(selectedParticipants.contains).map((person) =>
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: TextField(
+                            controller: shareControllers[person],
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'سهم $person به تومان',
+                            ),
+                          ),
+                        )),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'مجموع پرداخت‌ها و سهم‌ها باید دقیقاً برابر مبلغ کل باشد.',
+                      style: TextStyle(color: Colors.white60, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('لغو')),
+              FilledButton(
+                onPressed: () {
+                  final amount = int.tryParse(
+                    amountCtrl.text.replaceAll(',', '').replaceAll('٬', '').trim(),
+                  );
+                  if (titleCtrl.text.trim().isEmpty || amount == null || amount <= 0 ||
+                      selectedPayers.isEmpty || selectedParticipants.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('عنوان، مبلغ و افراد پرداخت‌کننده و شرکت‌کننده رو کامل کن.')),
+                    );
+                    return;
+                  }
+                  final paidBy = <String, int>{};
+                  if (selectedPayers.length == 1) {
+                    paidBy[selectedPayers.first] = amount;
+                  } else {
+                    for (final person in selectedPayers) {
+                      final value = int.tryParse(
+                        payerControllers[person]!.text.replaceAll(',', '').trim(),
+                      );
+                      if (value == null || value < 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('مبلغ پرداختی $person رو وارد کن.')),
+                        );
+                        return;
+                      }
+                      paidBy[person] = value;
+                    }
+                  }
+                  try {
+                    final shares = customShares
+                      ? <String, int>{
+                          for (final person in selectedParticipants)
+                            person: int.parse(
+                              shareControllers[person]!.text.replaceAll(',', '').trim(),
+                            ),
+                        }
+                      : ExpenseAllocation.equalSplit(
+                          total: amount,
+                          paidBy: paidBy,
+                          participants: selectedParticipants.toList(),
+                        ).shares;
+                    final allocation = ExpenseAllocation(
+                      total: amount, paidBy: paidBy, shares: shares,
+                    );
+                    final expense = <String, dynamic>{
+                      'title': titleCtrl.text.trim(),
+                      'amount': amount,
+                      'payer': paidBy.keys.first,
+                      'participants': selectedParticipants.toList(),
+                      'allocation': allocation.toJson(),
+                    };
+                    setState(() => costs.add(expense));
+                    save();
+                    Navigator.pop(dialogContext);
+                  } on FormatException {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('سهم همه افراد رو با عدد معتبر وارد کن.')),
+                    );
+                  } on ArgumentError catch (error) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error.message?.toString() ?? 'مجموع مبالغ درست نیست.')),
+                    );
+                  }
+                },
+                child: const Text('ثبت هزینه'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      for (final controller in payerControllers.values) {
+        controller.dispose();
+      }
+      for (final controller in shareControllers.values) {
+        controller.dispose();
+      }
+    }
   }
   @override Widget build(BuildContext context) {
     final pages = [homePage(), peoplePage(), costsPage(), reportPage()];
