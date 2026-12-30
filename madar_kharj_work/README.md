@@ -1,0 +1,1 @@
+Madar Kharj Flutter source starter. Not a compiled APK. Local-only storage using SharedPreferences. Current starter includes people, basic expense entry, totals and summary UI. Voice, OCR, itemized splits, settlements and complete iOS support are not yet integrated in this repository version.
