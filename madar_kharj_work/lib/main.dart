@@ -672,7 +672,7 @@ class _HomeState extends State<Home> {
 
     // Respect EXIF rotation and upscale small receipts before OCR.
     final oriented = img.bakeOrientation(decoded);
-    final targetWidth = oriented.width < 2200 ? 2200 : oriented.width.clamp(2200, 3000);
+    final targetWidth = oriented.width < 2200 ? 2200 : oriented.width.clamp(2200, 3000).toInt();
     final resized = img.copyResize(
       oriented,
       width: targetWidth,
@@ -696,16 +696,16 @@ class _HomeState extends State<Home> {
     final normalized = InvoiceParser.normalizeDigits(text);
     final persianLetters = RegExp(r'[آ-ی]').allMatches(normalized).length;
     final latinLetters = RegExp(r'[A-Za-z]').allMatches(normalized).length;
-    final digits = RegExp(r'\\d').allMatches(normalized).length;
+    final digits = RegExp(r'\d').allMatches(normalized).length;
     final replacementChars = RegExp(r'[�□]').allMatches(normalized).length;
-    final usefulLines = normalized.split(RegExp(r'[\\r\\n]+'))
+    final usefulLines = normalized.split(RegExp(r'[\r\n]+'))
         .where((line) => line.trim().length >= 3).length;
     return draft.confidence +
-        (draft.lineItems.length.clamp(0, 8) * 2) +
-        (persianLetters.clamp(0, 80) ~/ 4) +
-        (latinLetters.clamp(0, 40) ~/ 8) +
-        (digits.clamp(0, 40) ~/ 4) +
-        (usefulLines.clamp(0, 20)) -
+        (draft.lineItems.length.clamp(0, 8).toInt() * 2) +
+        (persianLetters.clamp(0, 80).toInt() ~/ 4) +
+        (latinLetters.clamp(0, 40).toInt() ~/ 8) +
+        (digits.clamp(0, 40).toInt() ~/ 4) +
+        (usefulLines.clamp(0, 20).toInt()) -
         (replacementChars * 5);
   }
 
