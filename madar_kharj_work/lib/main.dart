@@ -706,6 +706,8 @@ class _HomeState extends State<Home> {
       final draft = bestDraft ?? InvoiceParser.parse('');
       final titleDraft = TextEditingController(text: draft.suggestedTitle);
       final amountDraft = TextEditingController(text: draft.suggestedTotal?.toString() ?? '');
+      final itemTitleDrafts = draft.lineItems.map((item) => TextEditingController(text: item.description)).toList();
+      final itemAmountDrafts = draft.lineItems.map((item) => TextEditingController(text: item.amount.toString())).toList();
       try {
         final shouldImport = await showDialog<bool>(
           context: context,
@@ -753,10 +755,14 @@ class _HomeState extends State<Home> {
                     const SizedBox(height: 10),
                     const Text('اقلام احتمالی شناسایی‌شده', style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 5),
-                    ...draft.lineItems.map((item) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text('${item.description} · ${item.quantity} عدد · ${money(item.amount)}',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ...List.generate(draft.lineItems.length, (index) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('قلم ${index + 1} · تعداد ${draft.lineItems[index].quantity}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                        TextField(controller: itemTitleDrafts[index], decoration: const InputDecoration(labelText: 'نام کالا یا خدمت')),
+                        TextField(controller: itemAmountDrafts[index], keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'مبلغ قلم (تومان)')),
+                      ]),
                     )),
                   ],
                   const SizedBox(height: 8),
@@ -810,12 +816,22 @@ class _HomeState extends State<Home> {
             invoiceImagePath: storedImage.path,
             invoiceOcrText: recognizedText,
             invoiceSha256: invoiceSha256,
+            invoiceLineItems: List.generate(draft.lineItems.length, (index) {
+              final itemAmountText = InvoiceParser.normalizeDigits(itemAmountDrafts[index].text);
+              return <String, dynamic>{
+                'description': itemTitleDrafts[index].text.trim(),
+                'quantity': draft.lineItems[index].quantity,
+                'amount': int.tryParse(itemAmountText.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,
+              };
+            }).where((item) => (item['description'] as String).isNotEmpty && (item['amount'] as int) > 0).toList(),
           );
           if (!saved && await storedImage.exists()) await storedImage.delete();
         }
       } finally {
         titleDraft.dispose();
         amountDraft.dispose();
+        for (final controller in itemTitleDrafts) { controller.dispose(); }
+        for (final controller in itemAmountDrafts) { controller.dispose(); }
       }
     } catch (error) {
       if (mounted) {
@@ -826,7 +842,7 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<bool> addCost({String? initialTitle, int? initialAmount, String? initialPayer, Set<String>? initialParticipants, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256, bool requireExplicitPayer = false, bool requireExplicitParticipants = false}) async {
+  Future<bool> addCost({String? initialTitle, int? initialAmount, String? initialPayer, Set<String>? initialParticipants, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256, List<Map<String, dynamic>>? invoiceLineItems, bool requireExplicitPayer = false, bool requireExplicitParticipants = false}) async {
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
@@ -1006,6 +1022,7 @@ class _HomeState extends State<Home> {
                       if (invoiceImagePath != null) 'invoiceImagePath': invoiceImagePath,
                       if (invoiceOcrText != null) 'invoiceOcrText': invoiceOcrText,
                       if (invoiceSha256 != null) 'invoiceSha256': invoiceSha256,
+                      if (invoiceLineItems != null) 'invoiceLineItems': invoiceLineItems,
                     };
                     setState(() => costs.add(expense));
                     await save();
