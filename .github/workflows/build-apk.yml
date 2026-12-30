@@ -30,11 +30,16 @@ jobs:
         run: flutter create --platforms=android --org ir.madarkharj --project-name madar_kharj build_app
       - name: Apply source
         run: |
-          cp madar_kharj_work/lib/main.dart build_app/lib/main.dart
+          cp -R madar_kharj_work/lib/. build_app/lib/
+          mkdir -p build_app/test
+          if [ -d madar_kharj_work/test ]; then cp -R madar_kharj_work/test/. build_app/test/; fi
           cp madar_kharj_work/pubspec.yaml build_app/pubspec.yaml
       - name: Resolve packages
         working-directory: build_app
         run: flutter pub get
+      - name: Run automated tests
+        working-directory: build_app
+        run: flutter test
       - name: Build release APK
         working-directory: build_app
         run: flutter build apk --release
