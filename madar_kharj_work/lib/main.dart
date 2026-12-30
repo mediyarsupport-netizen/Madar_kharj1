@@ -27,9 +27,69 @@ class MadarApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'مادر خرج',
-    theme: ThemeData(useMaterial3: true, brightness: Brightness.dark,
+    theme: ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
       scaffoldBackgroundColor: bg,
-      colorScheme: ColorScheme.fromSeed(seedColor: mint, brightness: Brightness.dark)),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: mint,
+        brightness: Brightness.dark,
+        surface: const Color(0xFF102331),
+      ).copyWith(
+        primary: mint,
+        secondary: gold,
+        surface: const Color(0xFF102331),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: Colors.white,
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white.withOpacity(.055),
+        labelStyle: const TextStyle(color: Colors.white70),
+        hintStyle: const TextStyle(color: Colors.white38),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.12)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.12)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: mint, width: 1.4),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xFF0B1B27),
+        indicatorColor: mint.withOpacity(.16),
+        elevation: 0,
+        height: 72,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        elevation: 8,
+        shape: StadiumBorder(),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: const Color(0xFF183142),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      dividerTheme: DividerThemeData(
+        color: Colors.white.withOpacity(.10),
+        thickness: 1,
+      ),
+    ),
     home: const Home(),
   );
 }
@@ -169,12 +229,46 @@ class _HomeState extends State<Home> {
     }
   }
   Widget glass({required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) =>
-    ClipRRect(borderRadius: BorderRadius.circular(24), child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-      child: Container(padding:padding, decoration: BoxDecoration(
-        color: Colors.white.withOpacity(.075),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(.15))), child: child)));
+    ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                Colors.white.withOpacity(.115),
+                const Color(0xFF163447).withOpacity(.48),
+                Colors.white.withOpacity(.035),
+              ],
+              stops: const [0, .52, 1],
+            ),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: Colors.white.withOpacity(.19),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: mint.withOpacity(.055),
+                blurRadius: 28,
+                spreadRadius: -8,
+                offset: const Offset(0, 12),
+              ),
+              BoxShadow(
+                color: Colors.black.withOpacity(.20),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: child,
+        ),
+      ),
+    );
   Future<void> createGathering() async {
     final controller = TextEditingController();
     try {
