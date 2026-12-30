@@ -602,7 +602,7 @@ class _HomeState extends State<Home> {
               TextButton(onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('لغو')),
               FilledButton(
-                onPressed: () {
+                onPressed: () async {
                   final amount = int.tryParse(
                     amountCtrl.text.replaceAll(',', '').replaceAll('٬', '').trim(),
                   );
