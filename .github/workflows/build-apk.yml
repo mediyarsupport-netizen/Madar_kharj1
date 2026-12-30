@@ -72,6 +72,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          emulator-boot-timeout: 600
           script: |
             adb install -r build_app/build/app/outputs/flutter-apk/app-release.apk
             adb shell am start -n ir.madarkharj.madar_kharj/.MainActivity
@@ -95,6 +96,7 @@ jobs:
           if-no-files-found: warn
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
+        if: always() && hashFiles('build_app/build/app/outputs/flutter-apk/app-release.apk') != ''
         with:
           name: madar-kharj-android-apk
           path: build_app/build/app/outputs/flutter-apk/app-release.apk
