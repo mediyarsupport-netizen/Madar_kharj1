@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'dart:io';
+import 'package:image/image.dart' as img;
 import 'package:crypto/crypto.dart';
 import 'package:tesseract_ocr/tesseract_ocr.dart';
 import 'package:tesseract_ocr/ocr_engine_config.dart';
@@ -664,6 +665,50 @@ class _HomeState extends State<Home> {
     }
   }
 
+  Future<List<File>> _prepareInvoiceOcrImages(File original) async {
+    final bytes = await original.readAsBytes();
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return [original];
+
+    // Respect EXIF rotation and upscale small receipts before OCR.
+    final oriented = img.bakeOrientation(decoded);
+    final targetWidth = oriented.width < 2200 ? 2200 : oriented.width.clamp(2200, 3000);
+    final resized = img.copyResize(
+      oriented,
+      width: targetWidth,
+      interpolation: img.Interpolation.cubic,
+    );
+    final gray = img.grayscale(resized);
+    final enhanced = img.adjustColor(
+      gray,
+      contrast: 1.35,
+      brightness: 0.035,
+    );
+
+    final temp = await getTemporaryDirectory();
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final enhancedFile = File('${temp.path}/invoice_ocr_${stamp}_enhanced.jpg');
+    await enhancedFile.writeAsBytes(img.encodeJpg(enhanced, quality: 96), flush: true);
+    return [original, enhancedFile];
+  }
+
+  int _invoiceOcrTextScore(String text, InvoiceDraft draft) {
+    final normalized = InvoiceParser.normalizeDigits(text);
+    final persianLetters = RegExp(r'[آ-ی]').allMatches(normalized).length;
+    final latinLetters = RegExp(r'[A-Za-z]').allMatches(normalized).length;
+    final digits = RegExp(r'\\d').allMatches(normalized).length;
+    final replacementChars = RegExp(r'[�□]').allMatches(normalized).length;
+    final usefulLines = normalized.split(RegExp(r'[\\r\\n]+'))
+        .where((line) => line.trim().length >= 3).length;
+    return draft.confidence +
+        (draft.lineItems.length.clamp(0, 8) * 2) +
+        (persianLetters.clamp(0, 80) ~/ 4) +
+        (latinLetters.clamp(0, 40) ~/ 8) +
+        (digits.clamp(0, 40) ~/ 4) +
+        (usefulLines.clamp(0, 20)) -
+        (replacementChars * 5);
+  }
+
   Future<void> scanInvoice() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -687,38 +732,45 @@ class _HomeState extends State<Home> {
     try {
       final image = await ImagePicker().pickImage(source: source, imageQuality: 100, maxWidth: 3200, maxHeight: 4200);
       if (image == null || !mounted) return;
-      // Run several page-segmentation strategies; invoices vary between
-      // single blocks, columns and sparse/table-like layouts.
+      // OCR both the original and a rotation-corrected, enlarged,
+      // grayscale/high-contrast copy. Receipts vary in layout and lighting.
       final ocrCandidates = <String>[];
-      for (final pageMode in ['6', '4', '11']) {
-        try {
-          final text = await TesseractOcr.extractText(
-            image.path,
-            config: OCRConfig(
-              language: 'fas+eng',
-              engine: OCREngine.tesseract,
-              options: {
-                'tessedit_pageseg_mode': pageMode,
-                'preserve_interword_spaces': '1',
-              },
-            ),
-          );
-          if (text.trim().isNotEmpty) ocrCandidates.add(text);
-        } catch (_) {
-          // A failed OCR strategy should not prevent the other passes.
+      final ocrImages = await _prepareInvoiceOcrImages(File(image.path));
+      for (final ocrImage in ocrImages) {
+        for (final pageMode in ['6', '4', '11']) {
+          try {
+            final text = await TesseractOcr.extractText(
+              ocrImage.path,
+              config: OCRConfig(
+                language: 'fas+eng',
+                engine: OCREngine.tesseract,
+                options: {
+                  'tessedit_pageseg_mode': pageMode,
+                  'preserve_interword_spaces': '1',
+                  'user_defined_dpi': '300',
+                },
+              ),
+            );
+            if (text.trim().isNotEmpty) ocrCandidates.add(text);
+          } catch (_) {
+            // A failed pass should not prevent the remaining OCR attempts.
+          }
         }
+      }
+      // Remove generated OCR copies after all passes have completed.
+      for (final file in ocrImages.skip(1)) {
+        try { if (await file.exists()) await file.delete(); } catch (_) {}
       }
       String recognizedText = '';
       InvoiceDraft? bestDraft;
+      var bestOcrScore = -1;
       for (final candidate in ocrCandidates) {
         final parsed = InvoiceParser.parse(candidate);
-        final score = parsed.confidence + parsed.lineItems.length.clamp(0, 8);
-        final bestScore = bestDraft == null
-            ? -1
-            : bestDraft.confidence + bestDraft.lineItems.length.clamp(0, 8);
-        if (score > bestScore) {
+        final score = _invoiceOcrTextScore(candidate, parsed);
+        if (score > bestOcrScore) {
           recognizedText = candidate;
           bestDraft = parsed;
+          bestOcrScore = score;
         }
       }
       final draft = bestDraft ?? InvoiceParser.parse('');
