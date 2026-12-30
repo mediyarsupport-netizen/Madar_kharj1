@@ -989,19 +989,8 @@ class _HomeState extends State<Home> {
   @override Widget build(BuildContext context) {
     final pages = [homePage(), peoplePage(), costsPage(), reportPage(), profilePage()];
     return Scaffold(
-      appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('مادر خرج', style: TextStyle(fontWeight: FontWeight.w800)),
-          Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(fontSize: 11, color: mint)),
-        ]),
-        centerTitle: false,
-        actions: [
-          IconButton(tooltip: 'مدیریت دورهمی‌ها', onPressed: manageGatherings, icon: const Icon(Icons.swap_horiz_rounded)),
-          IconButton(onPressed: addPerson, icon: const Icon(Icons.person_add_alt_1)),
-        ],
-      ),
       body: Stack(children:[Positioned(top:-80,right:-70,child:glow(220,mint)),Positioned(bottom:40,left:-90,child:glow(240,gold)),SafeArea(child:pages[tab])]),
-      floatingActionButton: tab==0||tab==2 ? FloatingActionButton.extended(onPressed:tab==0?addCost:addCost,backgroundColor:mint,foregroundColor:bg,icon:const Icon(Icons.add),label:const Text('ثبت هزینه')) : null,
+      floatingActionButton: tab==2 ? FloatingActionButton.extended(onPressed:addCost,backgroundColor:mint,foregroundColor:bg,icon:const Icon(Icons.add),label:const Text('ثبت هزینه')) : null,
       bottomNavigationBar: NavigationBar(backgroundColor:const Color(0xD90A1A2B),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
         NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'خانه'),
         NavigationDestination(icon:Icon(Icons.groups_rounded),label:'اعضا'),
@@ -1095,7 +1084,7 @@ class _HomeState extends State<Home> {
           Text('تو خوش بگذرون، حسابش با مادرخرج!', style: TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(width: 10),
-        Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD98B), Color(0xFF9C641E)]), border: Border.all(color: Colors.white70, width: 1.2), boxShadow: [BoxShadow(color: gold.withOpacity(.32), blurRadius: 22)]), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF17202B), size: 27)),
+        Material(color: Colors.transparent, child: InkWell(onTap: manageGatherings, borderRadius: BorderRadius.circular(17), child: Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD98B), Color(0xFF9C641E)]), border: Border.all(color: Colors.white70, width: 1.2), boxShadow: [BoxShadow(color: gold.withOpacity(.32), blurRadius: 22)]), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF17202B), size: 27)))),
       ]),
       const SizedBox(height: 17),
       glass(child: Row(children: [
@@ -1134,8 +1123,8 @@ class _HomeState extends State<Home> {
       SizedBox(height: 116, child: ListView(scrollDirection: Axis.horizontal, children: [
         _quickTile(Icons.add_circle_outline_rounded, 'ثبت هزینه', const Color(0xFF43E0B0), addCost),
         _quickTile(Icons.document_scanner_rounded, 'اسکن فاکتور', const Color(0xFFD58BFF), scanInvoice),
-        _quickTile(Icons.calculate_rounded, 'تقسیم هزینه', const Color(0xFF39C8FF), () => setState(() => tab = 3)),
-        _quickTile(Icons.handshake_rounded, 'تسویه حساب', const Color(0xFFFFC36F), () => setState(() => tab = 3)),
+        _quickTile(Icons.calculate_rounded, 'تقسیم هزینه', const Color(0xFF39C8FF), addCost),
+        _quickTile(Icons.handshake_rounded, 'تسویه حساب', const Color(0xFFFFC36F), addSettlement),
         _quickTile(Icons.bar_chart_rounded, 'گزارش‌ها', const Color(0xFF9D9BFF), () => setState(() => tab = 3)),
       ])),
       const SizedBox(height: 15),
