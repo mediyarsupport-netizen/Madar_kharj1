@@ -50,6 +50,7 @@ class Gathering {
         createdAt: createdAt,
         people: people,
         costs: costs,
+        settlements: settlements,
       );
 
   Map<String, dynamic> toJson() => {
