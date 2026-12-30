@@ -4,6 +4,7 @@ import 'data/local_store.dart';
 import 'domain/gathering.dart';
 import 'domain/expense_allocation.dart';
 import 'domain/settlement_engine.dart';
+import 'domain/settlement_record.dart';
 
 void main() => runApp(const MadarApp());
 
@@ -33,6 +34,7 @@ class _HomeState extends State<Home> {
   final people = <String>[];
   final costs = <Map<String,dynamic>>[];
   final gatherings = <Gathering>[];
+  final settlements = <Map<String, dynamic>>[];
   String activeGatheringId = 'default';
   Gathering? get activeGathering {
     for (final gathering in gatherings) {
@@ -103,6 +105,7 @@ class _HomeState extends State<Home> {
         activeGatheringId = active.id;
         people..clear()..addAll(active.people);
         costs..clear()..addAll(active.costs.map((e) => Map<String, dynamic>.from(e)));
+      settlements..clear()..addAll(active.settlements.map((e) => Map<String, dynamic>.from(e)));
       }
     } catch (error) {
       if (mounted) {
@@ -128,6 +131,7 @@ class _HomeState extends State<Home> {
             archivedAt: gatherings[index].archivedAt,
             people: people,
             costs: costs,
+            settlements: settlements,
           );
         }
       }
@@ -190,6 +194,7 @@ class _HomeState extends State<Home> {
         activeGatheringId = gathering.id;
         people.clear();
         costs.clear();
+        settlements.clear();
         tab = 0;
       });
       await save();
@@ -204,6 +209,7 @@ class _HomeState extends State<Home> {
       activeGatheringId = gathering.id;
       people..clear()..addAll(gathering.people);
       costs..clear()..addAll(gathering.costs.map((e) => Map<String, dynamic>.from(e)));
+      settlements..clear()..addAll(gathering.settlements.map((e) => Map<String, dynamic>.from(e)));
       tab = 0;
     });
     await save();
@@ -224,6 +230,7 @@ class _HomeState extends State<Home> {
         activeGatheringId = next.id;
         people..clear()..addAll(next.people);
         costs..clear()..addAll(next.costs.map((e) => Map<String, dynamic>.from(e)));
+        settlements..clear()..addAll(next.settlements.map((e) => Map<String, dynamic>.from(e)));
       }
     });
     await save();
@@ -645,7 +652,18 @@ class _HomeState extends State<Home> {
         shares[person] = (shares[person] ?? 0) + share;
       }
     }
-    return SettlementEngine.balances(paidByPerson: paid, shareByPerson: shares);
+    final balances = SettlementEngine.balances(paidByPerson: paid, shareByPerson: shares);
+    for (final raw in settlements) {
+      final record = SettlementRecord.fromJson(raw);
+      if (!people.contains(record.fromPerson) || !people.contains(record.toPerson)) {
+        throw ArgumentError('تسویه به عضوی خارج از این دورهمی اشاره می‌کند.');
+      }
+      balances[record.fromPerson] = (balances[record.fromPerson] ?? 0) + record.amount;
+      balances[record.toPerson] = (balances[record.toPerson] ?? 0) - record.amount;
+    }
+    final net = balances.values.fold<int>(0, (sum, value) => sum + value);
+    if (net != 0) throw ArgumentError('تاریخچه تسویه‌ها با دفتر مالی هم‌خوانی ندارد.');
+    return balances;
   }
   Widget settlementCard() {
     if (people.isEmpty || costs.isEmpty) {
