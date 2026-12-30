@@ -27,136 +27,126 @@ class VoiceCommandParser {
     'هشتصد': 800, 'نهصد': 900,
   };
 
-  static String normalize(String input) => input
-      .replaceAll('ي', 'ی')
-      .replaceAll('ك', 'ک')
-      .replaceAll('۰', '0').replaceAll('۱', '1').replaceAll('۲', '2')
-      .replaceAll('۳', '3').replaceAll('۴', '4').replaceAll('۵', '5')
-      .replaceAll('۶', '6').replaceAll('۷', '7').replaceAll('۸', '8')
-      .replaceAll('۹', '9')
-      .replaceAll('٠', '0').replaceAll('١', '1').replaceAll('٢', '2')
-      .replaceAll('٣', '3').replaceAll('٤', '4').replaceAll('٥', '5')
-      .replaceAll('٦', '6').replaceAll('٧', '7').replaceAll('٨', '8')
-      .replaceAll('٩', '9');
+  static String normalize(String input) {
+    const fa = '۰۱۲۳۴۵۶۷۸۹', ar = '٠١٢٣٤٥٦٧٨٩';
+    var value = input.replaceAll('ي', 'ی').replaceAll('ك', 'ک')
+        .replaceAll('٫', '.').replaceAll('٬', ',').replaceAll('،', ' ');
+    for (var i = 0; i < 10; i++) {
+      value = value.replaceAll(fa[i], '$i').replaceAll(ar[i], '$i');
+    }
+    return value.toLowerCase();
+  }
+
+  static String _normName(String value) => normalize(value)
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '')
+      .trim();
 
   static VoiceExpenseDraft parse(String input, List<String> people) {
-    final normalized = normalize(input).toLowerCase();
-    final words = normalized
-        .replaceAll(RegExp(r'[،,؛.!؟?]'), ' ')
-        .split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty)
-        .toList();
+    final normalized = normalize(input);
+    final words = normalized.replaceAll(RegExp(r'[،,؛.!؟?]'), ' ')
+        .split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+
+    final participantMatch = RegExp(
+      r'(?:بین|ميان|میان|تقسیم\s+بین)\s+([\p{L}\d]+)\s*(?:نفر|تایی)?',
+      unicode: true,
+    ).firstMatch(normalized);
+    final participantCount = participantMatch == null
+        ? null : _numberValue(participantMatch.group(1)!);
 
     String? payer;
     for (final person in people) {
-      final escapedName = RegExp.escape(normalize(person).toLowerCase());
-      final paidByPerson = RegExp(
-        '$escapedName\\s*(?:پرداخت کرد|حساب کرد|کارت کشید)',
-      ).hasMatch(normalized);
-      final personAfterPayment = RegExp(
-        '(?:پرداخت کرد|حساب کرد|کارت کشید)\\s*$escapedName',
-      ).hasMatch(normalized);
-      if (paidByPerson || personAfterPayment) {
+      final name = RegExp.escape(normalize(person).trim());
+      if (RegExp('$name\\s*(?:پرداخت کرد|حساب کرد|کارت کشید|داد)').hasMatch(normalized) ||
+          RegExp('(?:پرداخت کرد|حساب کرد|کارت کشید)\\s*$name').hasMatch(normalized)) {
         payer = person;
         break;
       }
     }
-    if (payer == null) {
-      final onlyMentioned = people.where((person) =>
-          normalized.contains(normalize(person).toLowerCase())).toList();
-      if (onlyMentioned.length == 1) payer = onlyMentioned.first;
-    }
 
-    int? participantCount;
-    final betweenIndex = words.indexWhere((word) => word == 'بین' || word == 'برای');
-    if (betweenIndex >= 0 && betweenIndex + 1 < words.length) {
-      participantCount = _numberValue(words[betweenIndex + 1]);
-      if (participantCount == null && betweenIndex + 2 < words.length) {
-        participantCount = _numberValue(words[betweenIndex + 2]);
-      }
+    final mentionedPeople = <String>{};
+    for (final person in people) {
+      final name = _normName(person);
+      if (name.isEmpty) continue;
+      final tokens = words.map(_normName).toList();
+      if (tokens.contains(name)) mentionedPeople.add(person);
     }
-
-    final mentionedPeople = people.where((person) =>
-        normalized.contains(normalize(person).toLowerCase())).toSet();
     Set<String>? participants;
-    if (participantCount != null && participantCount == people.length && participantCount > 0) {
-      participants = people.toSet();
-    } else if (participantCount != null &&
-        participantCount > 0 &&
-        mentionedPeople.length == participantCount) {
-      participants = mentionedPeople;
-    } else if (participantCount == null && mentionedPeople.length > 1) {
+    if (participantCount != null && participantCount > 0) {
+      if (participantCount == people.length) {
+        participants = people.toSet();
+      } else if (mentionedPeople.length == participantCount) {
+        participants = mentionedPeople;
+      }
+    } else if (mentionedPeople.length > 1) {
       participants = mentionedPeople;
     }
 
-    final amount = _extractAmount(words);
-    final numberStart = words.indexWhere((word) =>
-        _numbers.containsKey(word) ||
-        word == 'هزار' || word == 'میلیون' ||
-        RegExp(r'^\d+[\d.]*$').hasMatch(word));
-    var titleWords = numberStart >= 0 ? words.take(numberStart).toList() : words.toList();
-    const fillers = {'دیشب', 'امشب', 'امروز', 'دیروز', 'رفتیم', 'رفت', 'به', 'یه', 'یک', 'برای', 'با'};
-    titleWords = titleWords.where((word) => !fillers.contains(word) && word != payer).toList();
-    final title = titleWords.join(' ').trim();
+    final amount = _extractAmount(words, participantMatch?.group(1));
+    final firstAmountWord = words.indexWhere((word) =>
+      _numbers.containsKey(word) || word == 'هزار' || word == 'میلیون' ||
+      RegExp(r'^\d[\d,.]*$').hasMatch(word));
+    var titleWords = firstAmountWord >= 0 ? words.take(firstAmountWord).toList() : words.toList();
+    const fillers = {'دیشب','امشب','امروز','دیروز','رفتیم','رفت','به','یه','یک','برای','با','هزینه','مبلغ'};
+    titleWords = titleWords.where((word) => !fillers.contains(word) &&
+      !people.any((p) => _normName(p) == _normName(word))).toList();
 
     return VoiceExpenseDraft(
-      title: title.isEmpty ? 'هزینه جدید' : title,
-      amount: amount,
-      payer: payer,
-      participants: participants,
+      title: titleWords.join(' ').trim().isEmpty ? 'هزینه جدید' : titleWords.join(' ').trim(),
+      amount: amount, payer: payer, participants: participants,
       participantCount: participantCount,
     );
   }
 
-  static int? _numberValue(String word) {
-    final digits = int.tryParse(word);
-    return digits ?? _numbers[word];
+  static int? _numberValue(String word) =>
+      int.tryParse(word) ?? _numbers[word];
+
+  static int? _parseNumeric(String word) {
+    final value = word.replaceAll(',', '');
+    if (value.contains('.') && value.split('.').last.length == 3) {
+      return int.tryParse(value.replaceAll('.', ''));
+    }
+    return double.tryParse(value)?.round();
   }
 
-  static int? _extractAmount(List<String> words) {
-    // Parse number + magnitude together (e.g. "3 میلیون", "۲ هزار")
-    // before treating a standalone digit sequence as the complete amount.
-    var total = 0;
-    var current = 0;
-    var found = false;
-    var hadMillion = false;
-    var usedMagnitude = false;
-    for (final word in words) {
-      final numericWord = int.tryParse(word.replaceAll(',', '').replaceAll('.', ''));
-      if (numericWord != null) {
-        current += numericWord;
-        found = true;
-      } else if (_numbers.containsKey(word)) {
-        current += _numbers[word]!;
-        found = true;
-      } else if (word == 'هزار') {
-        total += (current == 0 ? 1 : current) * 1000;
-        current = 0;
-        found = true;
-        usedMagnitude = true;
-      } else if (word == 'میلیون') {
-        total += (current == 0 ? 1 : current) * 1000000;
-        current = 0;
-        found = true;
-        hadMillion = true;
-        usedMagnitude = true;
-      } else if (word == 'و' && found) {
-        continue;
-      } else if (found) {
+  static int? _extractAmount(List<String> words, String? participantToken) {
+    final excluded = <int>{};
+    if (participantToken != null) {
+      final idx = words.indexOf(participantToken);
+      if (idx >= 0) { excluded.add(idx); if (idx + 1 < words.length && words[idx + 1] == 'نفر') excluded.add(idx + 1); }
+    }
+    final cues = {'مبلغ','هزینه','شد','میشه','می‌شود','تومان','تومن','ریال','جمع','کل','قیمت','پرداخت'};
+    final segments = <({int start, int end, int value, bool magnitude})>[];
+    var i = 0;
+    while (i < words.length) {
+      if (excluded.contains(i)) { i++; continue; }
+      final start = i;
+      var total = 0, current = 0;
+      var found = false, magnitude = false, million = false;
+      while (i < words.length) {
+        if (excluded.contains(i)) break;
+        final word = words[i];
+        final numeric = _parseNumeric(word);
+        if (numeric != null) { current += numeric; found = true; i++; continue; }
+        if (_numbers.containsKey(word)) { current += _numbers[word]!; found = true; i++; continue; }
+        if (word == 'هزار') { total += (current == 0 ? 1 : current) * 1000; current = 0; found = true; magnitude = true; i++; continue; }
+        if (word == 'میلیون') { total += (current == 0 ? 1 : current) * 1000000; current = 0; found = true; magnitude = true; million = true; i++; continue; }
+        if (word == 'و' && found && i + 1 < words.length &&
+            (_numbers.containsKey(words[i + 1]) || _parseNumeric(words[i + 1]) != null)) { i++; continue; }
         break;
       }
+      if (found) {
+        if (million && current > 0 && current < 1000) current *= 1000;
+        final value = total + current;
+        if (value > 0) segments.add((start:start,end:i,value:value,magnitude:magnitude));
+      }
+      if (i == start) i++;
     }
-    if (found && usedMagnitude) {
-      if (hadMillion && current > 0 && current < 1000) current *= 1000;
-      return total + current;
+    if (segments.isEmpty) return null;
+    for (final segment in segments) {
+      final before = segment.start > 0 ? words[segment.start - 1] : '';
+      final after = segment.end < words.length ? words[segment.end] : '';
+      if (segment.magnitude || cues.contains(before) || cues.contains(after)) return segment.value;
     }
-
-    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*$').hasMatch(word)).toList();
-    if (numeric.isNotEmpty) {
-      final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
-      return int.tryParse(cleaned);
-    }
-    if (!found) return null;
-    return current;
+    return segments.first.value;
   }
 }
