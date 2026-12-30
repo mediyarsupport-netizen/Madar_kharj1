@@ -665,6 +665,128 @@ class _HomeState extends State<Home> {
     if (net != 0) throw ArgumentError('تاریخچه تسویه‌ها با دفتر مالی هم‌خوانی ندارد.');
     return balances;
   }
+  Future<void> addSettlement() async {
+    late Map<String, int> balances;
+    late List<SettlementTransfer> suggestions;
+    try {
+      balances = _calculateBalances();
+      suggestions = SettlementEngine.suggestTransfers(balances);
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اول باید اطلاعات هزینه‌ها و سهم‌ها درست و کامل باشه.')),
+      );
+      return;
+    }
+    if (suggestions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('در حال حاضر بدهی باز برای تسویه وجود نداره.')),
+      );
+      return;
+    }
+    var from = suggestions.first.from;
+    var to = suggestions.first.to;
+    final amountCtrl = TextEditingController(text: suggestions.first.amount.toString());
+    final noteCtrl = TextEditingController();
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, refresh) => AlertDialog(
+            title: const Text('ثبت پرداخت واقعی'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                DropdownButtonFormField<String>(
+                  value: from,
+                  decoration: const InputDecoration(labelText: 'پرداخت‌کننده'),
+                  items: balances.entries.where((e) => e.value < 0).map((e) =>
+                    DropdownMenuItem(value: e.key, child: Text(e.key))).toList(),
+                  onChanged: (value) => refresh(() { if (value != null) from = value; }),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: to,
+                  decoration: const InputDecoration(labelText: 'دریافت‌کننده'),
+                  items: balances.entries.where((e) => e.value > 0).map((e) =>
+                    DropdownMenuItem(value: e.key, child: Text(e.key))).toList(),
+                  onChanged: (value) => refresh(() { if (value != null) to = value; }),
+                ),
+                TextField(
+                  controller: amountCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'مبلغ پرداخت‌شده (تومان)'),
+                ),
+                TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)')),
+                const SizedBox(height: 8),
+                const Text('پرداخت جزئی هم قابل ثبت است؛ مبلغ نباید از بدهی باز بیشتر باشد.',
+                  style: TextStyle(color: Colors.white60, fontSize: 12)),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('لغو')),
+              FilledButton(
+                onPressed: () async {
+                  final amount = int.tryParse(amountCtrl.text.replaceAll(',', '').replaceAll('٬', '').trim());
+                  final debtorBalance = balances[from] ?? 0;
+                  final creditorBalance = balances[to] ?? 0;
+                  final maxAllowed = (-debtorBalance) < creditorBalance ? -debtorBalance : creditorBalance;
+                  if (from == to || debtorBalance >= 0 || creditorBalance <= 0 ||
+                      amount == null || amount <= 0 || amount > maxAllowed) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('مبلغ باید بیشتر از صفر و حداکثر ${money(maxAllowed > 0 ? maxAllowed : 0)} باشد.')),
+                    );
+                    return;
+                  }
+                  final record = SettlementRecord(
+                    id: DateTime.now().microsecondsSinceEpoch.toString(),
+                    fromPerson: from,
+                    toPerson: to,
+                    amount: amount,
+                    createdAt: DateTime.now(),
+                    note: noteCtrl.text.trim(),
+                  );
+                  setState(() => settlements.add(record.toJson()));
+                  await save();
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                },
+                child: const Text('ثبت پرداخت'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      amountCtrl.dispose();
+      noteCtrl.dispose();
+    }
+  }
+
+  Widget settlementHistory() {
+    if (settlements.isEmpty) return const SizedBox.shrink();
+    return glass(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('تاریخچه پرداخت‌های ثبت‌شده', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        ...settlements.reversed.map((raw) {
+          final item = SettlementRecord.fromJson(raw);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              const Icon(Icons.check_circle_outline, color: mint, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${item.fromPerson} ← ${item.toPerson}'),
+                if (item.note.isNotEmpty) Text(item.note, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                Text('${item.createdAt.toLocal()}'.split('.').first, style: const TextStyle(color: Colors.white38, fontSize: 10)),
+              ])),
+              Text(money(item.amount), style: const TextStyle(color: mint, fontWeight: FontWeight.bold)),
+            ]),
+          );
+        }),
+      ],
+    ));
+  }
+
   Widget settlementCard() {
     if (people.isEmpty || costs.isEmpty) {
       return glass(child: const Text('برای محاسبه تسویه، اول اعضا و هزینه‌ها رو ثبت کن.'));
@@ -703,6 +825,12 @@ class _HomeState extends State<Home> {
               Text(money(t.amount), style: const TextStyle(color: mint, fontWeight: FontWeight.bold)),
             ]),
           )),
+          const SizedBox(height: 8),
+          Align(alignment: Alignment.centerRight, child: FilledButton.icon(
+            onPressed: addSettlement,
+            icon: const Icon(Icons.payments_outlined),
+            label: const Text('ثبت پرداخت انجام‌شده'),
+          )),
         ],
       ]));
     } catch (e) {
@@ -720,5 +848,7 @@ class _HomeState extends State<Home> {
     ])),
     const SizedBox(height:14),
     settlementCard(),
+    const SizedBox(height: 12),
+    settlementHistory(),
   ]);
 }
