@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'data/local_store.dart';
 import 'domain/gathering.dart';
@@ -453,10 +454,19 @@ class _HomeState extends State<Home> {
         if (shouldImport == true && mounted) {
           final normalized = InvoiceParser.normalizeDigits(amountDraft.text);
           final amount = int.tryParse(normalized.replaceAll(RegExp(r'[^0-9]'), ''));
-          await addCost(
+          final documents = await getApplicationDocumentsDirectory();
+          final invoiceDirectory = Directory('${documents.path}/invoices');
+          await invoiceDirectory.create(recursive: true);
+          final storedImage = await File(image.path).copy(
+            '${invoiceDirectory.path}/receipt_${DateTime.now().microsecondsSinceEpoch}.jpg',
+          );
+          final saved = await addCost(
             initialTitle: titleDraft.text.trim().isEmpty ? 'فاکتور' : titleDraft.text.trim(),
             initialAmount: amount,
+            invoiceImagePath: storedImage.path,
+            invoiceOcrText: recognizedText,
           );
+          if (!saved && await storedImage.exists()) await storedImage.delete();
         }
       } finally {
         titleDraft.dispose();
@@ -471,12 +481,12 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<void> addCost({String? initialTitle, int? initialAmount}) async {
+  Future<bool> addCost({String? initialTitle, int? initialAmount, String? invoiceImagePath, String? invoiceOcrText}) async {
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
       );
-      return;
+      return false;
     }
     titleCtrl.text = initialTitle ?? '';
     amountCtrl.text = initialAmount?.toString() ?? '';
@@ -490,7 +500,7 @@ class _HomeState extends State<Home> {
     };
     var customShares = false;
     try {
-      await showDialog<void>(
+      final saved = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, refresh) => AlertDialog(
@@ -642,10 +652,12 @@ class _HomeState extends State<Home> {
                       'payer': paidBy.keys.first,
                       'participants': selectedParticipants.toList(),
                       'allocation': allocation.toJson(),
+                      if (invoiceImagePath != null) 'invoiceImagePath': invoiceImagePath,
+                      if (invoiceOcrText != null) 'invoiceOcrText': invoiceOcrText,
                     };
                     setState(() => costs.add(expense));
-                    save();
-                    Navigator.pop(dialogContext);
+                    await save();
+                    Navigator.pop(dialogContext, true);
                   } on FormatException {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('سهم همه افراد رو با عدد معتبر وارد کن.')),
@@ -662,6 +674,7 @@ class _HomeState extends State<Home> {
           ),
         ),
       );
+      return saved == true;
     } finally {
       for (final controller in payerControllers.values) {
         controller.dispose();
@@ -743,7 +756,7 @@ class _HomeState extends State<Home> {
     ],
   );
   Widget costsPage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('هزینه‌ها',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور'))]),const SizedBox(height:12),if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),...costs.reversed.map(costTile)]);
-  Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[const Icon(Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize:12))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
+  Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[const Icon(e['invoiceImagePath'] is String ? Icons.document_scanner_outlined : Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize:12))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
   Map<String, int> _calculateBalances() {
     final paid = <String, int>{for (final p in people) p: 0};
     final shares = <String, int>{for (final p in people) p: 0};
