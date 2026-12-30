@@ -987,7 +987,7 @@ class _HomeState extends State<Home> {
     }
   }
   @override Widget build(BuildContext context) {
-    final pages = [homePage(), peoplePage(), costsPage(), reportPage()];
+    final pages = [homePage(), peoplePage(), costsPage(), reportPage(), profilePage()];
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1006,7 +1006,7 @@ class _HomeState extends State<Home> {
         NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'خانه'),
         NavigationDestination(icon:Icon(Icons.groups_rounded),label:'اعضا'),
         NavigationDestination(icon:Icon(Icons.receipt_long_rounded),label:'هزینه‌ها'),
-        NavigationDestination(icon:Icon(Icons.pie_chart_rounded),label:'گزارش')]),
+        NavigationDestination(icon:Icon(Icons.pie_chart_rounded),label:'گزارش'),\n        NavigationDestination(icon:Icon(Icons.person_rounded),label:'پروفایل')]),
     );
   }
   Widget glow(double size,Color c)=>Container(width:size,height:size,decoration:BoxDecoration(shape:BoxShape.circle,color:c.withOpacity(.12),boxShadow:[BoxShadow(color:c.withOpacity(.24),blurRadius:90,spreadRadius:30)]));
@@ -1506,6 +1506,63 @@ class _HomeState extends State<Home> {
       return glass(child: Text('برای محاسبه تسویه، اطلاعات پرداخت و سهم‌ها باید با هم برابر باشند.\n$e'));
     }
   }
+
+  Widget profilePage() => ListView(
+    padding: const EdgeInsets.fromLTRB(18, 18, 18, 110),
+    children: [
+      glass(child: Column(children: [
+        Container(width: 78, height: 78, decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(colors: [Color(0xFFFFD98B), Color(0xFF9C641E)]),
+          border: Border.all(color: Colors.white70, width: 1.5),
+          boxShadow: [BoxShadow(color: gold.withOpacity(.25), blurRadius: 24)],
+        ), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF17202B), size: 38)),
+        const SizedBox(height: 12),
+        const Text('مادرخرج', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        const Text('مدیریت دورهمی‌ها و حساب‌وکتاب', style: TextStyle(color: Colors.white60, fontSize: 11)),
+        const SizedBox(height: 12),
+        Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontWeight: FontWeight.w800)),
+      ])),
+      const SizedBox(height: 18),
+      const Text('مدیریت برنامه', textAlign: TextAlign.right, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 9),
+      _profileAction(Icons.groups_rounded, 'مدیریت دورهمی‌ها', 'ساخت، جابه‌جایی و بایگانی دورهمی‌ها', manageGatherings, mint),
+      _profileAction(Icons.document_scanner_rounded, 'اسکن فاکتور', 'ثبت از دوربین یا گالری با تشخیص متن', scanInvoice, const Color(0xFFD58BFF)),
+      _profileAction(Icons.mic_rounded, 'دستیار صوتی', 'ثبت هزینه با گفتار و تأیید نهایی', voiceExpenseAssistant, const Color(0xFF62DFFF)),
+      _profileAction(Icons.person_add_alt_1_rounded, 'افزودن عضو', 'اضافه‌کردن افراد به دورهمی فعال', addPerson, gold),
+      const SizedBox(height: 18),
+      const Text('حریم خصوصی و ذخیره‌سازی', textAlign: TextAlign.right, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 9),
+      glass(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.phonelink_lock_rounded, color: mint, size: 24),
+        const SizedBox(width: 10),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('ذخیره‌سازی محلی و آفلاین', style: TextStyle(fontWeight: FontWeight.w800)),
+          SizedBox(height: 5),
+          Text('اطلاعات دورهمی‌ها روی همین دستگاه ذخیره می‌شوند. ساخت حساب و واردکردن شماره تلفن برای استفاده از امکانات اصلی لازم نیست.', textAlign: TextAlign.right, style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.6)),
+        ])),
+      ])),
+      const SizedBox(height: 18),
+      Center(child: Text('مادرخرج · نسخه آزمایشی', style: TextStyle(color: Colors.white.withOpacity(.38), fontSize: 10))),
+    ],
+  );
+
+  Widget _profileAction(IconData icon, String title, String subtitle, VoidCallback action, Color accent) =>
+    Padding(padding: const EdgeInsets.only(bottom: 8), child: Material(
+      color: Colors.transparent,
+      child: InkWell(borderRadius: BorderRadius.circular(22), onTap: action, child: glass(padding: const EdgeInsets.all(13), child: Row(children: [
+        const Icon(Icons.chevron_left_rounded, color: Colors.white54),
+        const Spacer(),
+        Expanded(flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+          const SizedBox(height: 3),
+          Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(color: Colors.white60, fontSize: 9)),
+        ])),
+        const SizedBox(width: 11),
+        Container(width: 40, height: 40, decoration: BoxDecoration(color: accent.withOpacity(.13), borderRadius: BorderRadius.circular(14), border: Border.all(color: accent.withOpacity(.35))), child: Icon(icon, color: accent, size: 21)),
+      ]))),
+    ));
 
   Widget reportPage()=>ListView(padding:const EdgeInsets.all(18),children:[
     Text('گزارش و تسویه ${activeGathering?.title ?? 'دورهمی'}',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
