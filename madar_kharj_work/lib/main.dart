@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
@@ -461,6 +462,16 @@ class _HomeState extends State<Home> {
         if (shouldImport == true && mounted) {
           final normalized = InvoiceParser.normalizeDigits(amountDraft.text);
           final amount = int.tryParse(normalized.replaceAll(RegExp(r'[^0-9]'), ''));
+          final invoiceSha256 = sha256.convert(await File(image.path).readAsBytes()).toString();
+          final duplicate = costs.any((cost) => cost['invoiceSha256'] == invoiceSha256);
+          if (duplicate) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('این تصویر فاکتور قبلاً در همین دورهمی ثبت شده است.')),
+              );
+            }
+            return;
+          }
           final documents = await getApplicationDocumentsDirectory();
           final invoiceDirectory = Directory('${documents.path}/invoices');
           await invoiceDirectory.create(recursive: true);
@@ -472,6 +483,7 @@ class _HomeState extends State<Home> {
             initialAmount: amount,
             invoiceImagePath: storedImage.path,
             invoiceOcrText: recognizedText,
+            invoiceSha256: invoiceSha256,
           );
           if (!saved && await storedImage.exists()) await storedImage.delete();
         }
@@ -488,7 +500,7 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<bool> addCost({String? initialTitle, int? initialAmount, String? invoiceImagePath, String? invoiceOcrText}) async {
+  Future<bool> addCost({String? initialTitle, int? initialAmount, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256}) async {
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
@@ -661,6 +673,7 @@ class _HomeState extends State<Home> {
                       'allocation': allocation.toJson(),
                       if (invoiceImagePath != null) 'invoiceImagePath': invoiceImagePath,
                       if (invoiceOcrText != null) 'invoiceOcrText': invoiceOcrText,
+                      if (invoiceSha256 != null) 'invoiceSha256': invoiceSha256,
                     };
                     setState(() => costs.add(expense));
                     await save();
