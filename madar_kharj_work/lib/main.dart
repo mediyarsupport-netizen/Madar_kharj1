@@ -30,7 +30,7 @@ class MadarApp extends StatelessWidget {
     theme: ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'sans-serif',
+      fontFamily: 'Vazirmatn',
       textTheme: const TextTheme(
         displayLarge: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.2),
         displayMedium: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.2),
