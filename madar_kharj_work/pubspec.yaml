@@ -1,7 +1,7 @@
 name: madar_kharj
 description: Madar Kharj - offline-first group expense manager
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.2.0+3
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
