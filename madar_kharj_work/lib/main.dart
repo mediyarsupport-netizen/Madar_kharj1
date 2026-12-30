@@ -414,6 +414,16 @@ class _HomeState extends State<Home> {
                   const SizedBox(height: 12),
                   Text('مبالغ پیدا‌شده: ${draft.amountCandidates.isEmpty ? 'موردی پیدا نشد' : draft.amountCandidates.map(money).join('، ')}',
                     style: const TextStyle(color: mint, fontSize: 12)),
+                  if (draft.lineItems.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    const Text('اقلام احتمالی شناسایی‌شده', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 5),
+                    ...draft.lineItems.map((item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('${item.description} · ${item.quantity} عدد · ${money(item.amount)}',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    )),
+                  ],
                   const SizedBox(height: 8),
                   const Text('متن خوانده‌شده از فاکتور', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
