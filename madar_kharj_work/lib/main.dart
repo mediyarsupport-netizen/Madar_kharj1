@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'data/local_store.dart';
@@ -40,6 +39,36 @@ class _HomeState extends State<Home> {
   String money(int n) => '${n.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')} تومان';
 
   @override void initState() { super.initState(); load(); }
+
+  @override
+  void dispose() {
+    personCtrl.dispose();
+    titleCtrl.dispose();
+    amountCtrl.dispose();
+    super.dispose();
+  }
+
+  bool _hasFinancialHistory(String person) {
+    return costs.any((cost) {
+      if (cost['payer'] == person) return true;
+      final participants = cost['participants'];
+      return participants is List && participants.contains(person);
+    });
+  }
+
+  void removePerson(String person) {
+    if (_hasFinancialHistory(person)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('نمی‌شه $person رو حذف کرد؛ در هزینه‌های قبلی ثبت شده و حذفش حساب‌ها رو به‌هم می‌ریزه.'),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      return;
+    }
+    setState(() => people.remove(person));
+    save();
+  }
   Future<void> load() async {
     try {
       final data = await localStore.load();
@@ -80,7 +109,46 @@ class _HomeState extends State<Home> {
         border: Border.all(color: Colors.white.withOpacity(.15))), child: child)));
   Future<void> addPerson() async {
     personCtrl.clear();
-    await showDialog(context:context,builder:(c)=>AlertDialog(title:const Text('عضو جدید'),content:TextField(controller:personCtrl,decoration:const InputDecoration(hintText:'اسم عضو')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('لغو')),FilledButton(onPressed:(){if(personCtrl.text.trim().isNotEmpty){setState(()=>people.add(personCtrl.text.trim()));save();}Navigator.pop(c);},child:const Text('افزودن'))]));
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('عضو جدید'),
+        content: TextField(
+          controller: personCtrl,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(hintText: 'اسم عضو'),
+          onSubmitted: (_) => _submitPerson(dialogContext),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('لغو'),
+          ),
+          FilledButton(
+            onPressed: () => _submitPerson(dialogContext),
+            child: const Text('افزودن'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _submitPerson(BuildContext dialogContext) {
+    final name = personCtrl.text.trim();
+    if (name.isEmpty) return;
+    final duplicate = people.any(
+      (person) => person.toLowerCase() == name.toLowerCase(),
+    );
+    if (duplicate) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('این عضو قبلاً اضافه شده.')),
+      );
+      return;
+    }
+    setState(() => people.add(name));
+    save();
+    Navigator.pop(dialogContext);
   }
   Future<void> addCost() async {
     titleCtrl.clear(); amountCtrl.clear();
@@ -108,7 +176,46 @@ class _HomeState extends State<Home> {
     const SizedBox(height:18),const Text('آخرین هزینه‌ها',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),
     if(costs.isEmpty) glass(child:const Text('هنوز هزینه‌ای ثبت نشده. اولین هزینه رو اضافه کن.')) else ...costs.reversed.take(4).map(costTile)
   ]);
-  Widget peoplePage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('اعضای دورهمی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addPerson,icon:const Icon(Icons.add),label:const Text('افزودن'))]),const SizedBox(height:12),if(people.isEmpty)glass(child:const Text('هنوز کسی اضافه نشده.')),...people.map((p)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[CircleAvatar(backgroundColor:mint.withOpacity(.18),child:Text(p.characters.first,style:const TextStyle(color:mint))),const SizedBox(width:12),Expanded(child:Text(p)),IconButton(onPressed:(){setState(()=>people.remove(p));save();},icon:const Icon(Icons.delete_outline))]))))]);
+  Widget peoplePage() => ListView(
+    padding: const EdgeInsets.all(18),
+    children: [
+      Row(children: [
+        const Expanded(child: Text('اعضای دورهمی',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+        FilledButton.icon(
+          onPressed: addPerson,
+          icon: const Icon(Icons.add),
+          label: const Text('افزودن'),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      if (people.isEmpty) glass(child: const Text('هنوز کسی اضافه نشده.')),
+      ...people.map((person) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: glass(child: Row(children: [
+          CircleAvatar(
+            backgroundColor: mint.withOpacity(.18),
+            child: Text(person.characters.first,
+              style: const TextStyle(color: mint)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(person)),
+          IconButton(
+            tooltip: _hasFinancialHistory(person)
+                ? 'به دلیل وجود سابقه مالی قابل حذف نیست'
+                : 'حذف عضو',
+            onPressed: () => removePerson(person),
+            icon: Icon(
+              Icons.delete_outline,
+              color: _hasFinancialHistory(person)
+                  ? Colors.white30
+                  : Colors.white70,
+            ),
+          ),
+        ])),
+      )),
+    ],
+  );
   Widget costsPage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('هزینه‌ها',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addCost,icon:const Icon(Icons.add),label:const Text('ثبت'))]),const SizedBox(height:12),if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),...costs.reversed.map(costTile)]);
   Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[const Icon(Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize:12))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
   Map<String, int> _calculateBalances() {
