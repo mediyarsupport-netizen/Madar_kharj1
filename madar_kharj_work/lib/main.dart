@@ -614,6 +614,21 @@ class _HomeState extends State<Home> {
     final paid = <String, int>{for (final p in people) p: 0};
     final shares = <String, int>{for (final p in people) p: 0};
     for (final cost in costs) {
+      final allocationData = cost['allocation'];
+      if (allocationData is Map) {
+        final allocation = ExpenseAllocation.fromJson(
+          Map<String, dynamic>.from(allocationData),
+        );
+        for (final entry in allocation.paidBy.entries) {
+          paid[entry.key] = (paid[entry.key] ?? 0) + entry.value;
+        }
+        for (final entry in allocation.shares.entries) {
+          shares[entry.key] = (shares[entry.key] ?? 0) + entry.value;
+        }
+        continue;
+      }
+
+      // Backward compatibility for expenses saved before custom allocations.
       final amount = cost['amount'] as int;
       final payer = cost['payer'] as String;
       paid[payer] = (paid[payer] ?? 0) + amount;
@@ -632,7 +647,6 @@ class _HomeState extends State<Home> {
     }
     return SettlementEngine.balances(paidByPerson: paid, shareByPerson: shares);
   }
-
   Widget settlementCard() {
     if (people.isEmpty || costs.isEmpty) {
       return glass(child: const Text('برای محاسبه تسویه، اول اعضا و هزینه‌ها رو ثبت کن.'));
