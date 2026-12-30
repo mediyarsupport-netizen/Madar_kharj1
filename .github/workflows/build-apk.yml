@@ -65,6 +65,34 @@ jobs:
       - name: Build release APK
         working-directory: build_app
         run: flutter build apk --release
+      - name: Launch release APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r build_app/build/app/outputs/flutter-apk/app-release.apk
+            adb shell am start -n ir.madarkharj.madar_kharj/.MainActivity
+            sleep 20
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity"
+            adb logcat -d -t 4000 > emulator-smoke-log.txt
+            if grep -E "FATAL EXCEPTION|Process: ir\\.madarkharj\\.madar_kharj" emulator-smoke-log.txt; then
+              echo "App crashed during emulator smoke test"
+              exit 1
+            fi
+            adb shell screencap -p /sdcard/madar-kharj-smoke.png
+            adb pull /sdcard/madar-kharj-smoke.png emulator-smoke.png
+      - name: Upload emulator smoke evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: madar-kharj-emulator-smoke
+          path: |
+            emulator-smoke.png
+            emulator-smoke-log.txt
+          if-no-files-found: warn
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
