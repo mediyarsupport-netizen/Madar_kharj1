@@ -995,7 +995,8 @@ class _HomeState extends State<Home> {
         NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'خانه'),
         NavigationDestination(icon:Icon(Icons.groups_rounded),label:'اعضا'),
         NavigationDestination(icon:Icon(Icons.receipt_long_rounded),label:'هزینه‌ها'),
-        NavigationDestination(icon:Icon(Icons.pie_chart_rounded),label:'گزارش'),\n        NavigationDestination(icon:Icon(Icons.person_rounded),label:'پروفایل')]),
+        NavigationDestination(icon:Icon(Icons.pie_chart_rounded),label:'گزارش'),
+        NavigationDestination(icon:Icon(Icons.person_rounded),label:'پروفایل')]),
     );
   }
   Widget glow(double size,Color c)=>Container(width:size,height:size,decoration:BoxDecoration(shape:BoxShape.circle,color:c.withOpacity(.12),boxShadow:[BoxShadow(color:c.withOpacity(.24),blurRadius:90,spreadRadius:30)]));
