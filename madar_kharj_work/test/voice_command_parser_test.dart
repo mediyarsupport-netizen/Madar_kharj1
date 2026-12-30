@@ -23,6 +23,14 @@ void main() {
       expect(draft.participants, {'محمد', 'علی', 'سارا', 'مینا'});
     });
 
+    test('recognizes the named payer even when they are not first in the member list', () {
+      final draft = VoiceCommandParser.parse(
+        'ناهار سه میلیون شد محمد پرداخت کرد',
+        ['علی', 'محمد', 'سارا'],
+      );
+      expect(draft.payer, 'محمد');
+    });
+
     test('normalizes Persian digits and reads numeric amount', () {
       final draft = VoiceCommandParser.parse(
         'ناهار ۳۶۰۰۰۰ تومان شد',
