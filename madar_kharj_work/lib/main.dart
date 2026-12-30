@@ -70,6 +70,35 @@ class MadarApp extends StatelessWidget {
           fontWeight: FontWeight.w800,
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: mint,
+          textStyle: const TextStyle(fontFamily: 'Vazirmatn', fontSize: 15, fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: mint,
+          foregroundColor: const Color(0xFF09202B),
+          textStyle: const TextStyle(fontFamily: 'Vazirmatn', fontSize: 15, fontWeight: FontWeight.w800),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: mint,
+          textStyle: const TextStyle(fontFamily: 'Vazirmatn', fontSize: 15, fontWeight: FontWeight.w700),
+          side: BorderSide(color: mint.withOpacity(.45)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+      ),
+      listTileTheme: const ListTileThemeData(
+        titleTextStyle: TextStyle(fontFamily: 'Vazirmatn', fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+        subtitleTextStyle: TextStyle(fontFamily: 'Vazirmatn', fontSize: 14, height: 1.45, color: Colors.white70),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white.withOpacity(.055),
@@ -511,7 +540,7 @@ class _HomeState extends State<Home> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(status, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text(status, style: const TextStyle(color: Colors.white70, fontSize: 14)),
                   const SizedBox(height: 12),
                   TextField(
                     controller: commandController,
@@ -529,7 +558,7 @@ class _HomeState extends State<Home> {
                   const SizedBox(height: 8),
                   const Text(
                     'تشخیص گفتار فقط در حالت روی‌دستگاه درخواست می‌شود؛ اگر زبان فارسی آفلاین روی گوشی نصب نباشد، می‌توانی متن را دستی وارد کنی. صدای خام ذخیره نمی‌شود.',
-                    style: TextStyle(color: Colors.white54, fontSize: 13),
+                    style: TextStyle(color: Colors.white54, fontSize: 14),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
@@ -806,20 +835,20 @@ class _HomeState extends State<Home> {
                     ...draft.warnings.map((warning) => Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text('⚠ $warning',
-                        style: const TextStyle(color: Colors.orangeAccent, fontSize: 13)),
+                        style: const TextStyle(color: Colors.orangeAccent, fontSize: 14)),
                     )),
                   ],
                   Text('اطمینان استخراج: ${draft.confidence}٪',
-                    style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                    style: const TextStyle(color: Colors.white54, fontSize: 14)),
                   const SizedBox(height: 12),
                   Text('مبالغ پیدا‌شده: ${draft.amountCandidates.isEmpty ? 'موردی پیدا نشد' : draft.amountCandidates.map(money).join('، ')}',
-                    style: const TextStyle(color: mint, fontSize: 12)),
+                    style: const TextStyle(color: mint, fontSize: 14)),
                   if (draft.subtotal != null || draft.tax != null || draft.discount != null) ...[
                     const SizedBox(height: 8),
                     const Text('جزئیات مالی تشخیص‌داده‌شده', style: TextStyle(fontWeight: FontWeight.bold)),
-                    if (draft.subtotal != null) Text('جمع جزء: ${money(draft.subtotal!)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                    if (draft.tax != null) Text('مالیات: ${money(draft.tax!)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                    if (draft.discount != null) Text('تخفیف: ${money(draft.discount!)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    if (draft.subtotal != null) Text('جمع جزء: ${money(draft.subtotal!)}', style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                    if (draft.tax != null) Text('مالیات: ${money(draft.tax!)}', style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                    if (draft.discount != null) Text('تخفیف: ${money(draft.discount!)}', style: const TextStyle(color: Colors.white70, fontSize: 14)),
                   ],
                   if (draft.lineItems.isNotEmpty) ...[
                     const SizedBox(height: 10),
@@ -828,7 +857,7 @@ class _HomeState extends State<Home> {
                     ...List.generate(draft.lineItems.length, (index) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('قلم ${index + 1} · تعداد ${draft.lineItems[index].quantity}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                        Text('قلم ${index + 1} · تعداد ${draft.lineItems[index].quantity}', style: const TextStyle(color: Colors.white54, fontSize: 14)),
                         TextField(controller: itemTitleDrafts[index], decoration: const InputDecoration(labelText: 'نام کالا یا خدمت')),
                         TextField(controller: itemAmountDrafts[index], keyboardType: TextInputType.number,
                           decoration: const InputDecoration(labelText: 'مبلغ قلم (تومان)')),
@@ -850,7 +879,7 @@ class _HomeState extends State<Home> {
                   const SizedBox(height: 8),
                   const Text(
                     'خواندن متن فارسی و انگلیسی روی گوشی و بدون اینترنت انجام می‌شود؛ کیفیت عکس روی دقت اثر دارد، پس مبلغ و متن را پیش از ثبت بررسی کن.',
-                    style: TextStyle(color: Colors.white54, fontSize: 13),
+                    style: TextStyle(color: Colors.white54, fontSize: 14),
                   ),
                 ],
               )),
@@ -1073,7 +1102,7 @@ class _HomeState extends State<Home> {
                     const SizedBox(height: 8),
                     const Text(
                       'مجموع پرداخت‌ها و سهم‌ها باید دقیقاً برابر مبلغ کل باشد.',
-                      style: TextStyle(color: Colors.white60, fontSize: 12),
+                      style: TextStyle(color: Colors.white60, fontSize: 14),
                     ),
                   ],
                 ),
@@ -1374,7 +1403,7 @@ class _HomeState extends State<Home> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
             const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 13)),
+            Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 14)),
           ])),
           Icon(Icons.arrow_back_ios_new_rounded, size: 14, color: accent.withOpacity(.85)),
         ]),
@@ -1401,7 +1430,7 @@ class _HomeState extends State<Home> {
           const Spacer(),
           Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
           const SizedBox(height: 3),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.white60)),
+          Text(subtitle, style: const TextStyle(fontSize: 14, color: Colors.white60)),
         ]),
       ),
     ),
@@ -1677,7 +1706,7 @@ class _HomeState extends State<Home> {
     ],
   );
   Widget costsPage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('هزینه‌ها',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور'))]),const SizedBox(height:12),if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),...costs.reversed.map(costTile)]);
-  Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[Icon(e['invoiceImagePath'] is String ? Icons.document_scanner_outlined : Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize:12))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
+  Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[Icon(e['invoiceImagePath'] is String ? Icons.document_scanner_outlined : Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize: 14))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
   Map<String, int> _calculateBalances() {
     final paid = <String, int>{for (final p in people) p: 0};
     final shares = <String, int>{for (final p in people) p: 0};
@@ -1779,7 +1808,7 @@ class _HomeState extends State<Home> {
                 TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)')),
                 const SizedBox(height: 8),
                 const Text('پرداخت جزئی هم قابل ثبت است؛ مبلغ نباید از بدهی باز بیشتر باشد.',
-                  style: TextStyle(color: Colors.white60, fontSize: 12)),
+                  style: TextStyle(color: Colors.white60, fontSize: 14)),
               ]),
             ),
             actions: [
@@ -1837,8 +1866,8 @@ class _HomeState extends State<Home> {
               const SizedBox(width: 8),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${item.fromPerson} ← ${item.toPerson}'),
-                if (item.note.isNotEmpty) Text(item.note, style: const TextStyle(color: Colors.white54, fontSize: 13)),
-                Text('${item.createdAt.toLocal()}'.split('.').first, style: const TextStyle(color: Colors.white38, fontSize: 12)),
+                if (item.note.isNotEmpty) Text(item.note, style: const TextStyle(color: Colors.white54, fontSize: 14)),
+                Text('${item.createdAt.toLocal()}'.split('.').first, style: const TextStyle(color: Colors.white38, fontSize: 14)),
               ])),
               Text(money(item.amount), style: const TextStyle(color: mint, fontWeight: FontWeight.bold)),
             ]),
@@ -1861,7 +1890,7 @@ class _HomeState extends State<Home> {
         const Text('تسویه پیشنهادی', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         const Text('محاسبه بر اساس تقسیم مساوی بین اعضای ثبت‌شده برای هر هزینه',
-          style: TextStyle(color: Colors.white60, fontSize: 12)),
+          style: TextStyle(color: Colors.white60, fontSize: 14)),
         const Divider(height: 22),
         if (active.isEmpty)
           const Text('همه حساب‌ها صافه؛ هیچ بدهی‌ای باقی نمونده!', style: TextStyle(color: mint))
