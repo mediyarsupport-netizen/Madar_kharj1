@@ -863,12 +863,45 @@ class _HomeState extends State<Home> {
   Future<void> openAddCostForm() async {
     if (!mounted) return;
     try {
+      // اگر هنوز عضوی تعریف نشده، به‌جای توقف بی‌صدا مسیر افزودن عضو را باز کن.
+      if (people.isEmpty) {
+        final addFirstMember = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('برای ثبت هزینه یک عضو اضافه کن'),
+            content: const Text('هزینه باید به نام پرداخت‌کننده و افراد حاضر ثبت شود. اول یک عضو به دورهمی اضافه کنیم؟'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('فعلاً نه'),
+              ),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('افزودن عضو'),
+              ),
+            ],
+          ),
+        );
+        if (addFirstMember != true || !mounted) return;
+        await addPerson();
+        if (!mounted || people.isEmpty) return;
+      }
       await addCost();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('فرم ثبت هزینه باز نشد. یک‌بار دیگر امتحان کن.')),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('فرم ثبت هزینه باز نشد. دوباره امتحان کن.'),
+            action: SnackBarAction(
+              label: 'باشه',
+              onPressed: () {},
+            ),
+          ),
+        );
+      debugPrint('openAddCostForm failed: $error');
     }
   }
 
