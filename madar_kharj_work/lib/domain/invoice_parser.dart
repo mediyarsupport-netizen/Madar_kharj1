@@ -34,7 +34,7 @@ class InvoiceLineItem {
 
 class InvoiceParser {
   static final _amountPattern = RegExp(
-    r'(?<!\\d)\\d{1,3}(?:[,٬.]\\d{3})+(?!\\d)|(?<!\\d)\\d{4,}(?!\\d)',
+    r'(?<!\d)\d{1,3}(?:[,٬.]\d{3})+(?!\d)|(?<!\d)\d{4,}(?!\d)',
   );
 
   static String normalizeDigits(String input) {
@@ -84,7 +84,7 @@ class InvoiceParser {
 
   static InvoiceDraft parse(String rawText) {
     final lines = rawText
-        .split(RegExp(r'[\\r\\n]+'))
+        .split(RegExp(r'[\r\n]+'))
         .map((line) => line.trim())
         .where((line) => line.isNotEmpty)
         .toList();
@@ -124,7 +124,7 @@ class InvoiceParser {
       var description = normalized.substring(0, matches.last.start).trim();
       var quantity = 1;
       final quantityMatch =
-          RegExp(r'(?:^|\\s)(\\d{1,3})\\s*$').firstMatch(description);
+          RegExp(r'(?:^|\s)(\d{1,3})\s*$').firstMatch(description);
       if (quantityMatch != null) {
         quantity = int.tryParse(quantityMatch.group(1)!) ?? 1;
         description = description.substring(0, quantityMatch.start).trim();
