@@ -61,11 +61,21 @@ class _HomeState extends State<Home> {
   }
 
   bool _hasFinancialHistory(String person) {
-    return costs.any((cost) {
+    final appearsInCost = costs.any((cost) {
       if (cost['payer'] == person) return true;
       final participants = cost['participants'];
-      return participants is List && participants.contains(person);
+      if (participants is List && participants.contains(person)) return true;
+      final allocation = cost['allocation'];
+      if (allocation is Map) {
+        final paidBy = allocation['paidBy'];
+        final shares = allocation['shares'];
+        if (paidBy is Map && paidBy.containsKey(person)) return true;
+        if (shares is Map && shares.containsKey(person)) return true;
+      }
+      return false;
     });
+    return appearsInCost || settlements.any((raw) =>
+      raw['fromPerson'] == person || raw['toPerson'] == person);
   }
 
   void removePerson(String person) {
