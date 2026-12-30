@@ -1242,12 +1242,75 @@ class _HomeState extends State<Home> {
       Row(children: [
         IconButton(tooltip: 'اعلان‌ها', onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فعلاً اعلان جدیدی نداری.'))), icon: const Icon(Icons.notifications_none_rounded, color: Colors.white70, size: 26)),
         const Spacer(),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          const Text('مادرخرج', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-          Text('تو خوش بگذرون، حسابش با مادرخرج!', style: TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w700)),
-        ]),
-        const SizedBox(width: 10),
-        Material(color: Colors.transparent, child: InkWell(onTap: manageGatherings, borderRadius: BorderRadius.circular(17), child: Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD98B), Color(0xFF9C641E)]), border: Border.all(color: Colors.white70, width: 1.2), boxShadow: [BoxShadow(color: gold.withOpacity(.32), blurRadius: 22)]), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF17202B), size: 27)))),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFF2C9), Color(0xFFFFD477), Color(0xFFC58A35)],
+              ).createShader(bounds),
+              child: const Text(
+                'مادرخرج',
+                style: TextStyle(
+                  fontSize: 29,
+                  height: 1.15,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.7,
+                  shadows: [Shadow(color: Color(0x88E7C98A), blurRadius: 15, offset: Offset(0, 3))],
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'تو خوش بگذرون، حسابش با مادرخرج!',
+              style: TextStyle(
+                color: const Color(0xFFFFDFA0),
+                fontSize: 11,
+                height: 1.2,
+                fontWeight: FontWeight.w900,
+                shadows: [Shadow(color: gold.withOpacity(.45), blurRadius: 9)],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(width: 12),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: manageGatherings,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFFFE8AD), Color(0xFFE2B85E), Color(0xFF8C571D)],
+                ),
+                border: Border.all(color: Colors.white.withOpacity(.82), width: 1.5),
+                boxShadow: [
+                  BoxShadow(color: gold.withOpacity(.38), blurRadius: 25, spreadRadius: 1, offset: const Offset(0, 5)),
+                  const BoxShadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 6)),
+                  BoxShadow(color: Colors.white.withOpacity(.24), blurRadius: 5, offset: const Offset(-2, -3)),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(top: 5, right: 7, child: Icon(Icons.auto_awesome_rounded, size: 12, color: Colors.white.withOpacity(.9))),
+                  const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF182B35), size: 34),
+                  Positioned(bottom: 8, left: 9, child: Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFFFF4D5), boxShadow: [BoxShadow(color: Colors.white.withOpacity(.9), blurRadius: 7)]))),
+                ],
+              ),
+            ),
+          ),
+        ),
       ]),
       const SizedBox(height: 17),
       glass(child: Row(children: [
