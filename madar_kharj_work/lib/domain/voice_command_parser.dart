@@ -63,6 +63,7 @@ class VoiceCommandParser {
         participantCount = _numberValue(words[betweenIndex + 2]);
       }
     }
+
     final mentionedPeople = people.where((person) =>
         normalized.contains(normalize(person).toLowerCase())).toSet();
     Set<String>? participants;
@@ -80,7 +81,7 @@ class VoiceCommandParser {
     final numberStart = words.indexWhere((word) =>
         _numbers.containsKey(word) ||
         word == 'هزار' || word == 'میلیون' ||
-        RegExp(r'^\d+[\d.]*.hasMatch(word));
+        RegExp(r'^\d+[\d.]*$').hasMatch(word));
     var titleWords = numberStart > 0 ? words.take(numberStart).toList() : <String>[];
     const fillers = {'دیشب', 'امشب', 'امروز', 'دیروز', 'رفتیم', 'رفت', 'به', 'یه', 'یک', 'برای', 'با'};
     titleWords = titleWords.where((word) => !fillers.contains(word) && word != payer).toList();
@@ -101,185 +102,7 @@ class VoiceCommandParser {
   }
 
   static int? _extractAmount(List<String> words) {
-    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*.hasMatch(word)).toList();
-    if (numeric.isNotEmpty) {
-      final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
-      return int.tryParse(cleaned);
-    }
-
-    var total = 0;
-    var current = 0;
-    var found = false;
-    var hadMillion = false;
-    for (final word in words) {
-      if (_numbers.containsKey(word)) {
-        current += _numbers[word]!;
-        found = true;
-      } else if (word == 'هزار') {
-        total += (current == 0 ? 1 : current) * 1000;
-        current = 0;
-        found = true;
-      } else if (word == 'میلیون') {
-        total += (current == 0 ? 1 : current) * 1000000;
-        current = 0;
-        hadMillion = true;
-        found = true;
-      } else if (word == 'و' && found) {
-        continue;
-      } else if (found) {
-        break;
-      }
-    }
-    if (!found) return null;
-    if (hadMillion && current > 0 && current < 1000) current *= 1000;
-    return total + current;
-  }
-}
-).hasMatch(word));
-    var titleWords = numberStart > 0 ? words.take(numberStart).toList() : <String>[];
-    const fillers = {'دیشب', 'امشب', 'امروز', 'دیروز', 'رفتیم', 'رفت', 'به', 'یه', 'یک', 'برای', 'با'};
-    titleWords = titleWords.where((word) => !fillers.contains(word) && word != payer).toList();
-    final title = titleWords.join(' ').trim();
-
-    return VoiceExpenseDraft(
-      title: title.isEmpty ? 'هزینه جدید' : title,
-      amount: amount,
-      payer: payer,
-      participants: participants,
-      participantCount: participantCount,
-    );
-  }
-
-  static int? _numberValue(String word) {
-    final digits = int.tryParse(word);
-    return digits ?? _numbers[word];
-  }
-
-  static int? _extractAmount(List<String> words) {
-    final numeric = words.where((word) => RegExp(r'^\\d[\\d,.]*$').hasMatch(word)).toList();
-    if (numeric.isNotEmpty) {
-      final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
-      return int.tryParse(cleaned);
-    }
-
-    var total = 0;
-    var current = 0;
-    var found = false;
-    var hadMillion = false;
-    for (final word in words) {
-      if (_numbers.containsKey(word)) {
-        current += _numbers[word]!;
-        found = true;
-      } else if (word == 'هزار') {
-        total += (current == 0 ? 1 : current) * 1000;
-        current = 0;
-        found = true;
-      } else if (word == 'میلیون') {
-        total += (current == 0 ? 1 : current) * 1000000;
-        current = 0;
-        hadMillion = true;
-        found = true;
-      } else if (word == 'و' && found) {
-        continue;
-      } else if (found) {
-        break;
-      }
-    }
-    if (!found) return null;
-    if (hadMillion && current > 0 && current < 1000) current *= 1000;
-    return total + current;
-  }
-}
-).hasMatch(word)).toList();
-    if (numeric.isNotEmpty) {
-      final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
-      return int.tryParse(cleaned);
-    }
-
-    var total = 0;
-    var current = 0;
-    var found = false;
-    var hadMillion = false;
-    for (final word in words) {
-      if (_numbers.containsKey(word)) {
-        current += _numbers[word]!;
-        found = true;
-      } else if (word == 'هزار') {
-        total += (current == 0 ? 1 : current) * 1000;
-        current = 0;
-        found = true;
-      } else if (word == 'میلیون') {
-        total += (current == 0 ? 1 : current) * 1000000;
-        current = 0;
-        hadMillion = true;
-        found = true;
-      } else if (word == 'و' && found) {
-        continue;
-      } else if (found) {
-        break;
-      }
-    }
-    if (!found) return null;
-    if (hadMillion && current > 0 && current < 1000) current *= 1000;
-    return total + current;
-  }
-}
-).hasMatch(word));
-    var titleWords = numberStart > 0 ? words.take(numberStart).toList() : <String>[];
-    const fillers = {'دیشب', 'امشب', 'امروز', 'دیروز', 'رفتیم', 'رفت', 'به', 'یه', 'یک', 'برای', 'با'};
-    titleWords = titleWords.where((word) => !fillers.contains(word) && word != payer).toList();
-    final title = titleWords.join(' ').trim();
-
-    return VoiceExpenseDraft(
-      title: title.isEmpty ? 'هزینه جدید' : title,
-      amount: amount,
-      payer: payer,
-      participants: participants,
-      participantCount: participantCount,
-    );
-  }
-
-  static int? _numberValue(String word) {
-    final digits = int.tryParse(word);
-    return digits ?? _numbers[word];
-  }
-
-  static int? _extractAmount(List<String> words) {
-    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*.hasMatch(word)).toList();
-    if (numeric.isNotEmpty) {
-      final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
-      return int.tryParse(cleaned);
-    }
-
-    var total = 0;
-    var current = 0;
-    var found = false;
-    var hadMillion = false;
-    for (final word in words) {
-      if (_numbers.containsKey(word)) {
-        current += _numbers[word]!;
-        found = true;
-      } else if (word == 'هزار') {
-        total += (current == 0 ? 1 : current) * 1000;
-        current = 0;
-        found = true;
-      } else if (word == 'میلیون') {
-        total += (current == 0 ? 1 : current) * 1000000;
-        current = 0;
-        hadMillion = true;
-        found = true;
-      } else if (word == 'و' && found) {
-        continue;
-      } else if (found) {
-        break;
-      }
-    }
-    if (!found) return null;
-    if (hadMillion && current > 0 && current < 1000) current *= 1000;
-    return total + current;
-  }
-}
-).hasMatch(word)).toList();
+    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*$').hasMatch(word)).toList();
     if (numeric.isNotEmpty) {
       final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
       return int.tryParse(cleaned);
