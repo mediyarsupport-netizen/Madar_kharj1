@@ -8,6 +8,7 @@ dependencies:
   flutter:
     sdk: flutter
   crypto: ^3.0.6
+  tesseract_ocr: ^0.6.0
   shared_preferences: ^2.3.2
   image_picker: ^1.1.2
   path_provider: ^2.1.5
@@ -18,3 +19,6 @@ dev_dependencies:
   flutter_lints: ^4.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/tessdata_config.json
+    - assets/tessdata/
