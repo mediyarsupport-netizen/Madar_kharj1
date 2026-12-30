@@ -24,10 +24,18 @@ class LocalStore {
       throw const FormatException('ساختار اطلاعات ذخیره‌شده معتبر نیست.');
     }
 
-    // Accept both the legacy payload and the versioned envelope.
-    final payload = decoded['schemaVersion'] is int
-        ? decoded['data']
-        : decoded;
+    // Accept the legacy payload and the current versioned envelope.
+    // Refuse unknown versions instead of silently interpreting them as v1.
+    final hasVersion = decoded.containsKey('schemaVersion');
+    if (hasVersion && decoded['schemaVersion'] is! int) {
+      throw const FormatException('نسخه اطلاعات ذخیره‌شده معتبر نیست.');
+    }
+    if (hasVersion && decoded['schemaVersion'] != schemaVersion) {
+      throw FormatException(
+        'نسخه اطلاعات ذخیره‌شده پشتیبانی نمی‌شود: ${decoded['schemaVersion']}',
+      );
+    }
+    final payload = hasVersion ? decoded['data'] : decoded;
     if (payload is! Map) {
       throw const FormatException('بخش اطلاعات ذخیره‌شده پیدا نشد.');
     }
@@ -62,7 +70,9 @@ class LocalStore {
         throw StateError('ذخیره اطلاعات روی گوشی انجام نشد.');
       }
     });
-    _writeQueue = nextWrite;
+    // Keep the caller's Future error visible, but recover the internal queue
+    // so one failed write cannot permanently block every later save.
+    _writeQueue = nextWrite.catchError((Object _) {});
     return nextWrite;
   }
 
