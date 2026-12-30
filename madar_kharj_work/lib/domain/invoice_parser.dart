@@ -42,7 +42,7 @@ class InvoiceLineItem {
 
 class InvoiceParser {
   static final _numberPattern = RegExp(
-    r'(?<![\\d])\\d{1,3}(?:[,٬]\\d{3})+(?!\\d)|(?<![\\d])\\d{4,}(?!\\d)|(?<![\\d])\\d+(?:[.,]\\d{1,2})?(?!\\d)',
+    r'(?<![\d])\d{1,3}(?:[,٬]\d{3})+(?!\d)|(?<![\d])\d{4,}(?!\d)|(?<![\d])\d+(?:[.,]\d{1,2})?(?!\d)',
   );
 
   static String normalizeDigits(String input) {
@@ -61,7 +61,7 @@ class InvoiceParser {
   }
 
   static String _label(String value) =>
-      normalizeDigits(value).toLowerCase().replaceAll('‌', ' ').replaceAll(RegExp(r'\\s+'), ' ');
+      normalizeDigits(value).toLowerCase().replaceAll('‌', ' ').replaceAll(RegExp(r'\s+'), ' ');
 
   static bool _hasAny(String line, List<String> hints) {
     final value = _label(line);
@@ -113,7 +113,7 @@ class InvoiceParser {
 
   static InvoiceDraft parse(String rawText) {
     final lines = rawText
-        .split(RegExp(r'[\\r\\n]+'))
+        .split(RegExp(r'[\r\n]+'))
         .map((line) => line.trim())
         .where((line) => line.isNotEmpty)
         .toList();
@@ -157,20 +157,20 @@ class InvoiceParser {
       }
 
       // Exclude likely identifiers and dates from item inference.
-      if (RegExp(r'\\b(?:تلفن|موبایل|کد|شناسه|شماره|فاکتور|تاریخ|کدملی|ملی)\\b|invoice\\s*(?:no|number)|phone|barcode')
+      if (RegExp(r'\b(?:تلفن|موبایل|کد|شناسه|شماره|فاکتور|تاریخ|کدملی|ملی)\b|invoice\s*(?:no|number)|phone|barcode')
           .hasMatch(label)) {
         continue;
       }
       final amountMatch = _numberPattern.allMatches(normalized).last;
       var description = normalized.substring(0, amountMatch.start).trim();
       var quantity = 1;
-      final quantityMatch = RegExp(r'(?:^|\\s)(\\d{1,3})\\s*$').firstMatch(description);
+      final quantityMatch = RegExp(r'(?:^|\s)(\d{1,3})\s*$').firstMatch(description);
       if (quantityMatch != null) {
         quantity = int.tryParse(quantityMatch.group(1)!) ?? 1;
         description = description.substring(0, quantityMatch.start).trim();
       }
-      description = description.replaceAll(RegExp(r'[:：|]+\\s*$'), '').trim();
-      if (description.length >= 2 && !RegExp(r'^\\d+$').hasMatch(description)) {
+      description = description.replaceAll(RegExp(r'[:：|]+\s*$'), '').trim();
+      if (description.length >= 2 && !RegExp(r'^\d+$').hasMatch(description)) {
         items.add(InvoiceLineItem(
           description: description,
           amount: amount,
