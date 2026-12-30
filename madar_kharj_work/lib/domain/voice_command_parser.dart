@@ -114,37 +114,51 @@ class VoiceCommandParser {
   }
 
   static int? _extractAmount(List<String> words) {
-    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*$').hasMatch(word)).toList();
-    if (numeric.isNotEmpty) {
-      final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
-      return int.tryParse(cleaned);
-    }
-
+    // Parse number + magnitude together (e.g. "3 میلیون", "۲ هزار")
+    // before treating a standalone digit sequence as the complete amount.
     var total = 0;
     var current = 0;
     var found = false;
     var hadMillion = false;
+    var usedMagnitude = false;
     for (final word in words) {
-      if (_numbers.containsKey(word)) {
+      final numericWord = int.tryParse(word.replaceAll(',', '').replaceAll('.', ''));
+      if (numericWord != null) {
+        current += numericWord;
+        found = true;
+      } else if (_numbers.containsKey(word)) {
         current += _numbers[word]!;
         found = true;
       } else if (word == 'هزار') {
         total += (current == 0 ? 1 : current) * 1000;
         current = 0;
         found = true;
+        usedMagnitude = true;
       } else if (word == 'میلیون') {
         total += (current == 0 ? 1 : current) * 1000000;
         current = 0;
-        hadMillion = true;
         found = true;
+        hadMillion = true;
+        usedMagnitude = true;
       } else if (word == 'و' && found) {
         continue;
       } else if (found) {
         break;
       }
     }
+    if (found && usedMagnitude) {
+      if (hadMillion && current > 0 && current < 1000) current *= 1000;
+      return total + current;
+    }
+
+    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*
+}
+).hasMatch(word)).toList();
+    if (numeric.isNotEmpty) {
+      final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
+      return int.tryParse(cleaned);
+    }
     if (!found) return null;
-    if (hadMillion && current > 0 && current < 1000) current *= 1000;
-    return total + current;
+    return current;
   }
 }
