@@ -1059,6 +1059,31 @@ class _HomeState extends State<Home> {
     ),
   );
 
+  Widget categoryTile({required IconData icon, required String title, required String subtitle, required Color accent, required VoidCallback onTap}) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(25),
+      onTap: onTap,
+      child: Ink(
+        height: 132,
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(25),
+          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [accent.withOpacity(.22), const Color(0xFF132B3A).withOpacity(.92), Colors.white.withOpacity(.035)]),
+          border: Border.all(color: accent.withOpacity(.30)),
+          boxShadow: [BoxShadow(color: accent.withOpacity(.10), blurRadius: 22, offset: const Offset(0, 9)), const BoxShadow(color: Colors.black26, blurRadius: 16, offset: Offset(0, 8))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withOpacity(.42), accent.withOpacity(.08)]), border: Border.all(color: accent.withOpacity(.48)), boxShadow: [BoxShadow(color: accent.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 5))]), child: Icon(icon, color: accent, size: 25)),
+          const Spacer(),
+          Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          Text(subtitle, style: const TextStyle(fontSize: 10, color: Colors.white60)),
+        ]),
+      ),
+    ),
+  );
+
   Widget homePage() => ListView(
     padding: const EdgeInsets.fromLTRB(18, 12, 18, 112),
     children: [
@@ -1117,6 +1142,26 @@ class _HomeState extends State<Home> {
         ]),
       ),
       const SizedBox(height: 25),
+      Row(children: [
+        const Expanded(child: Text('دسته‌بندی هزینه‌ها', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+        Text('شروع سریع', style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 10)),
+      ]),
+      const SizedBox(height: 12),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisSpacing: 11,
+        mainAxisSpacing: 11,
+        childAspectRatio: 1.16,
+        children: [
+          categoryTile(icon: Icons.restaurant_rounded, title: 'رستوران‌گردان', subtitle: 'کافه، غذا و دورهمی', accent: const Color(0xFFFFB77B), onTap: () => addCost(initialTitle: 'رستوران')),
+          categoryTile(icon: Icons.shopping_basket_rounded, title: 'خرید سوپرمارکت', subtitle: 'خریدهای روزمره', accent: const Color(0xFF9BE2C2), onTap: () => addCost(initialTitle: 'خرید سوپرمارکت')),
+          categoryTile(icon: Icons.local_taxi_rounded, title: 'رفت‌وآمد', subtitle: 'تاکسی، بنزین و سفر', accent: const Color(0xFF9ABEFF), onTap: () => addCost(initialTitle: 'رفت‌وآمد')),
+          categoryTile(icon: Icons.movie_rounded, title: 'تفریح و سرگرمی', subtitle: 'سینما و برنامه‌ها', accent: const Color(0xFFD5B4FF), onTap: () => addCost(initialTitle: 'تفریح و سرگرمی')),
+        ],
+      ),
+      const SizedBox(height: 26),
       Row(children: [
         const Expanded(child: Text('ثبت سریع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
         Text('بدون دردسر و مرحله اضافه', style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 10)),
