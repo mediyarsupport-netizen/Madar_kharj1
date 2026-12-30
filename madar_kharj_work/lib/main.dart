@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'data/local_store.dart';
+import 'domain/gathering.dart';
 import 'domain/settlement_engine.dart';
 
 void main() => runApp(const MadarApp());
@@ -30,6 +31,9 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   final people = <String>[];
   final costs = <Map<String,dynamic>>[];
+  final gatherings = <Gathering>[];
+  String activeGatheringId = 'default';
+  Gathering? get activeGathering => gatherings.where((g) => g.id == activeGatheringId).firstOrNull;
   final localStore = LocalStore();
   final personCtrl = TextEditingController();
   final titleCtrl = TextEditingController();
@@ -80,6 +84,20 @@ class _HomeState extends State<Home> {
         ..addAll((data['costs'] as List).map(
           (e) => Map<String, dynamic>.from(e as Map),
         ));
+      gatherings
+        ..clear()
+        ..addAll((data['gatherings'] as List).cast<Gathering>());
+      activeGatheringId = data['activeGatheringId'] as String? ??
+          (gatherings.isEmpty ? 'default' : gatherings.first.id);
+      if (gatherings.isNotEmpty) {
+        final active = gatherings.firstWhere(
+          (g) => g.id == activeGatheringId,
+          orElse: () => gatherings.first,
+        );
+        activeGatheringId = active.id;
+        people..clear()..addAll(active.people);
+        costs..clear()..addAll(active.costs.map((e) => Map<String, dynamic>.from(e)));
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -91,7 +109,28 @@ class _HomeState extends State<Home> {
   }
   Future<void> save() async {
     try {
-      await localStore.save(people: people, costs: costs);
+      if (gatherings.isEmpty) {
+        gatherings.add(Gathering.migrateLegacy(people: people, costs: costs));
+        activeGatheringId = gatherings.first.id;
+      } else {
+        final index = gatherings.indexWhere((g) => g.id == activeGatheringId);
+        if (index >= 0) {
+          gatherings[index] = Gathering(
+            id: activeGatheringId,
+            title: gatherings[index].title,
+            createdAt: gatherings[index].createdAt,
+            archivedAt: gatherings[index].archivedAt,
+            people: people,
+            costs: costs,
+          );
+        }
+      }
+      await localStore.save(
+        people: people,
+        costs: costs,
+        gatherings: gatherings,
+        activeGatheringId: activeGatheringId,
+      );
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -107,6 +146,148 @@ class _HomeState extends State<Home> {
         color: Colors.white.withOpacity(.075),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: Colors.white.withOpacity(.15))), child: child)));
+  Future<void> createGathering() async {
+    final controller = TextEditingController();
+    try {
+      final title = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('دورهمی جدید'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(labelText: 'اسم دورهمی', hintText: 'مثلاً سفر شمال'),
+            onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('لغو')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('ساختن')),
+          ],
+        ),
+      );
+      if (title == null || title.trim().isEmpty || !mounted) return;
+      final duplicate = gatherings.any((g) => g.title.trim().toLowerCase() == title.trim().toLowerCase() && !g.isArchived);
+      if (duplicate) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('یک دورهمی فعال با این اسم داری.')));
+        return;
+      }
+      final gathering = Gathering(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title.trim(),
+        createdAt: DateTime.now(),
+        people: const [],
+        costs: const [],
+      );
+      setState(() {
+        gatherings.add(gathering);
+        activeGatheringId = gathering.id;
+        people.clear();
+        costs.clear();
+        tab = 0;
+      });
+      await save();
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> selectGathering(Gathering gathering) async {
+    if (gathering.isArchived) return;
+    setState(() {
+      activeGatheringId = gathering.id;
+      people..clear()..addAll(gathering.people);
+      costs..clear()..addAll(gathering.costs.map((e) => Map<String, dynamic>.from(e)));
+      tab = 0;
+    });
+    await save();
+  }
+
+  Future<void> archiveGathering(Gathering gathering) async {
+    final activeCount = gatherings.where((g) => !g.isArchived).length;
+    if (activeCount <= 1) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حداقل یک دورهمی فعال باید باقی بمونه.')));
+      return;
+    }
+    final index = gatherings.indexWhere((g) => g.id == gathering.id);
+    if (index < 0 || gathering.isArchived) return;
+    setState(() {
+      gatherings[index] = gathering.archive();
+      if (activeGatheringId == gathering.id) {
+        final next = gatherings.firstWhere((g) => !g.isArchived);
+        activeGatheringId = next.id;
+        people..clear()..addAll(next.people);
+        costs..clear()..addAll(next.costs.map((e) => Map<String, dynamic>.from(e)));
+      }
+    });
+    await save();
+  }
+
+  Future<void> restoreGathering(Gathering gathering) async {
+    final index = gatherings.indexWhere((g) => g.id == gathering.id);
+    if (index < 0 || !gathering.isArchived) return;
+    setState(() => gatherings[index] = gathering.restore());
+    await save();
+  }
+
+  Future<void> manageGatherings() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refreshDialog) => AlertDialog(
+          title: const Text('دورهمی‌های من'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                ...gatherings.map((gathering) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    gathering.isArchived ? Icons.archive_outlined : Icons.groups_rounded,
+                    color: gathering.isArchived ? Colors.white38 : mint,
+                  ),
+                  title: Text(gathering.title),
+                  subtitle: Text(gathering.isArchived
+                      ? 'بایگانی‌شده'
+                      : '${gathering.people.length} عضو · ${gathering.costs.length} هزینه'),
+                  trailing: gathering.isArchived
+                      ? IconButton(
+                          tooltip: 'بازگردانی',
+                          icon: const Icon(Icons.unarchive_outlined, color: mint),
+                          onPressed: () async {
+                            await restoreGathering(gathering);
+                            refreshDialog(() {});
+                          },
+                        )
+                      : IconButton(
+                          tooltip: 'بایگانی',
+                          icon: const Icon(Icons.archive_outlined),
+                          onPressed: () async {
+                            await archiveGathering(gathering);
+                            refreshDialog(() {});
+                          },
+                        ),
+                  onTap: gathering.isArchived ? null : () async {
+                    await selectGathering(gathering);
+                    if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  },
+                )),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بستن')),
+            FilledButton.icon(onPressed: () {
+              Navigator.pop(dialogContext);
+              createGathering();
+            }, icon: const Icon(Icons.add), label: const Text('دورهمی جدید')),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> addPerson() async {
     personCtrl.clear();
     await showDialog(
@@ -158,7 +339,17 @@ class _HomeState extends State<Home> {
   @override Widget build(BuildContext context) {
     final pages = [homePage(), peoplePage(), costsPage(), reportPage()];
     return Scaffold(
-      appBar: AppBar(title:const Text('مادر خرج',style:TextStyle(fontWeight:FontWeight.w800)),centerTitle:false,actions:[IconButton(onPressed:addPerson,icon:const Icon(Icons.person_add_alt_1))]),
+      appBar: AppBar(
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('مادر خرج', style: TextStyle(fontWeight: FontWeight.w800)),
+          Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(fontSize: 11, color: mint)),
+        ]),
+        centerTitle: false,
+        actions: [
+          IconButton(tooltip: 'مدیریت دورهمی‌ها', onPressed: manageGatherings, icon: const Icon(Icons.swap_horiz_rounded)),
+          IconButton(onPressed: addPerson, icon: const Icon(Icons.person_add_alt_1)),
+        ],
+      ),
       body: Stack(children:[Positioned(top:-80,right:-70,child:glow(220,mint)),Positioned(bottom:40,left:-90,child:glow(240,gold)),SafeArea(child:pages[tab])]),
       floatingActionButton: tab==0||tab==2 ? FloatingActionButton.extended(onPressed:tab==0?addCost:addCost,backgroundColor:mint,foregroundColor:bg,icon:const Icon(Icons.add),label:const Text('ثبت هزینه')) : null,
       bottomNavigationBar: NavigationBar(backgroundColor:const Color(0xFF0C1C28),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
@@ -287,7 +478,7 @@ class _HomeState extends State<Home> {
   }
 
   Widget reportPage()=>ListView(padding:const EdgeInsets.all(18),children:[
-    const Text('گزارش و تسویه دورهمی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+    Text('گزارش و تسویه ${activeGathering?.title ?? 'دورهمی'}',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
     const SizedBox(height:14),
     glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('جمع کل پرداخت‌ها'),const SizedBox(height:8),
