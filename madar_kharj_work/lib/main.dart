@@ -415,6 +415,13 @@ class _HomeState extends State<Home> {
                   const SizedBox(height: 12),
                   Text('مبالغ پیدا‌شده: ${draft.amountCandidates.isEmpty ? 'موردی پیدا نشد' : draft.amountCandidates.map(money).join('، ')}',
                     style: const TextStyle(color: mint, fontSize: 12)),
+                  if (draft.subtotal != null || draft.tax != null || draft.discount != null) ...[
+                    const SizedBox(height: 8),
+                    const Text('جزئیات مالی تشخیص‌داده‌شده', style: TextStyle(fontWeight: FontWeight.bold)),
+                    if (draft.subtotal != null) Text('جمع جزء: ${money(draft.subtotal!)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    if (draft.tax != null) Text('مالیات: ${money(draft.tax!)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    if (draft.discount != null) Text('تخفیف: ${money(draft.discount!)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  ],
                   if (draft.lineItems.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     const Text('اقلام احتمالی شناسایی‌شده', style: TextStyle(fontWeight: FontWeight.bold)),
