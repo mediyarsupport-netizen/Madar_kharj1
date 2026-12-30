@@ -1010,13 +1010,151 @@ class _HomeState extends State<Home> {
     );
   }
   Widget glow(double size,Color c)=>Container(width:size,height:size,decoration:BoxDecoration(shape:BoxShape.circle,color:c.withOpacity(.12),boxShadow:[BoxShadow(color:c.withOpacity(.24),blurRadius:90,spreadRadius:30)]));
-  Widget homePage()=>ListView(padding:const EdgeInsets.all(18),children:[
-    const SizedBox(height:12),Text('تو خوش بگذرون،',style:TextStyle(fontSize:26,fontWeight:FontWeight.w800)),const Text('حسابش با مادر خرج!',style:TextStyle(fontSize:22,color:mint,fontWeight:FontWeight.w800)),
-    const SizedBox(height:20),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('مجموع هزینه‌ها',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),Text(money(total),style:const TextStyle(fontSize:27,fontWeight:FontWeight.bold,color:mint)),const SizedBox(height:12),Row(children:[Expanded(child:Text('${people.length} نفر',style:const TextStyle(color:Colors.white70))),Expanded(child:Text('${costs.length} هزینه',style:const TextStyle(color:Colors.white70)))])])),
-    const SizedBox(height:16),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('شروع سریع',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),const SizedBox(height:12),Row(children:[Expanded(child:FilledButton.icon(onPressed:addPerson,icon:const Icon(Icons.person_add),label:const Text('افزودن عضو'))),const SizedBox(width:8),Expanded(child:FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور')))]),const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton.tonalIcon(onPressed:voiceExpenseAssistant,icon:const Icon(Icons.mic_rounded),label:const Text('ثبت هزینه با فرمان صوتی')))])),
-    const SizedBox(height:18),const Text('آخرین هزینه‌ها',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),
-    if(costs.isEmpty) glass(child:const Text('هنوز هزینه‌ای ثبت نشده. اولین هزینه رو اضافه کن.')) else ...costs.reversed.take(4).map(costTile)
+  Widget dashboardAction({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    required Color accent,
+  }) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: onTap,
+      child: Ink(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [accent.withOpacity(.20), const Color(0xFF132B3A).withOpacity(.86), Colors.white.withOpacity(.035)],
+          ),
+          border: Border.all(color: accent.withOpacity(.30)),
+          boxShadow: [
+            BoxShadow(color: accent.withOpacity(.08), blurRadius: 24, offset: const Offset(0, 10)),
+            const BoxShadow(color: Colors.black26, blurRadius: 18, offset: Offset(0, 8)),
+          ],
+        ),
+        child: Row(children: [
+          Container(
+            width: 48, height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(colors: [accent.withOpacity(.34), accent.withOpacity(.08)]),
+              border: Border.all(color: accent.withOpacity(.45)),
+              boxShadow: [BoxShadow(color: accent.withOpacity(.16), blurRadius: 18)],
+            ),
+            child: Icon(icon, color: accent, size: 24),
+          ),
+          const SizedBox(width: 13),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+          ])),
+          Icon(Icons.arrow_back_ios_new_rounded, size: 14, color: accent.withOpacity(.85)),
+        ]),
+      ),
+    ),
+  );
+
+  Widget homePage() => ListView(
+    padding: const EdgeInsets.fromLTRB(18, 12, 18, 112),
+    children: [
+      Row(children: [
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('سلام، خوش اومدی', style: TextStyle(color: Colors.white60, fontSize: 13)),
+          SizedBox(height: 5),
+          Text('حساب‌وکتاب، با خیال راحت.', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+        ])),
+        Container(
+          width: 46, height: 46,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.07), border: Border.all(color: Colors.white.withOpacity(.16)), boxShadow: [BoxShadow(color: mint.withOpacity(.10), blurRadius: 20)]),
+          child: const Icon(Icons.account_balance_wallet_rounded, color: mint),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontSize: 12, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 22),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Stack(children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1D665D), Color(0xFF123B43), Color(0xFF102534)]),
+              border: Border.all(color: Colors.white.withOpacity(.20)),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [BoxShadow(color: mint.withOpacity(.15), blurRadius: 30, offset: const Offset(0, 14))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Expanded(child: Text('مجموع هزینه‌های دورهمی', style: TextStyle(color: Colors.white70, fontSize: 13))),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white24)),
+                  child: const Row(children: [Icon(Icons.auto_awesome, size: 13, color: Color(0xFFE7C98A)), SizedBox(width: 5), Text('نمای کلی', style: TextStyle(fontSize: 10, color: Colors.white))]),
+                ),
+              ]),
+              const SizedBox(height: 14),
+              Text(money(total), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -.5)),
+              const SizedBox(height: 18),
+              Container(height: 1, color: Colors.white.withOpacity(.16)),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: _heroMetric(Icons.groups_rounded, '\${people.length}', 'نفر')),
+                Container(width: 1, height: 34, color: Colors.white24),
+                Expanded(child: _heroMetric(Icons.receipt_long_rounded, '\${costs.length}', 'هزینه ثبت‌شده')),
+                Container(width: 1, height: 34, color: Colors.white24),
+                Expanded(child: _heroMetric(Icons.check_circle_outline_rounded, '\${settlements.length}', 'تسویه')),
+              ]),
+            ]),
+          ),
+          Positioned(top: -48, left: -32, child: Container(width: 150, height: 150, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.035)))),
+          Positioned(bottom: -62, right: 100, child: Container(width: 130, height: 130, decoration: BoxDecoration(shape: BoxShape.circle, color: mint.withOpacity(.07)))),
+        ]),
+      ),
+      const SizedBox(height: 25),
+      Row(children: [
+        const Expanded(child: Text('ثبت سریع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+        Text('بدون دردسر و مرحله اضافه', style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 10)),
+      ]),
+      const SizedBox(height: 12),
+      dashboardAction(icon: Icons.mic_rounded, title: 'ثبت هزینه با فرمان صوتی', subtitle: 'بگو چی خریدی و چقدر پرداخت کردی', onTap: voiceExpenseAssistant, accent: const Color(0xFF8DE2C5)),
+      const SizedBox(height: 10),
+      dashboardAction(icon: Icons.document_scanner_rounded, title: 'اسکن فاکتور با دوربین', subtitle: 'عکس بگیر یا از گالری انتخاب کن', onTap: scanInvoice, accent: const Color(0xFFE7C98A)),
+      const SizedBox(height: 10),
+      dashboardAction(icon: Icons.add_rounded, title: 'ثبت دستی هزینه', subtitle: 'مبلغ، پرداخت‌کننده و سهم هر نفر', onTap: addCost, accent: const Color(0xFF9ABEFF)),
+      const SizedBox(height: 10),
+      dashboardAction(icon: Icons.person_add_alt_1_rounded, title: 'افزودن عضو جدید', subtitle: 'همراهانت رو به دورهمی اضافه کن', onTap: addPerson, accent: const Color(0xFFD5B4FF)),
+      const SizedBox(height: 26),
+      Row(children: [
+        const Expanded(child: Text('آخرین فعالیت‌ها', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+        TextButton(onPressed: () => setState(() => tab = 2), child: const Text('همه هزینه‌ها')),
+      ]),
+      const SizedBox(height: 4),
+      if (costs.isEmpty)
+        glass(child: Row(children: [
+          const Icon(Icons.receipt_long_rounded, color: mint, size: 26),
+          const SizedBox(width: 12),
+          const Expanded(child: Text('هنوز هزینه‌ای ثبت نشده. اولین هزینه رو ثبت کن.', style: TextStyle(color: Colors.white70, fontSize: 12))),
+        ]))
+      else
+        ...costs.reversed.take(4).map(costTile),
+    ],
+  );
+
+  Widget _heroMetric(IconData icon, String value, String label) => Row(children: [
+    Icon(icon, color: const Color(0xFFC2F4E3), size: 17),
+    const SizedBox(width: 7),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+      Text(label, style: const TextStyle(fontSize: 9, color: Colors.white60)),
+    ])),
   ]);
+
   Widget peoplePage() => ListView(
     padding: const EdgeInsets.all(18),
     children: [
