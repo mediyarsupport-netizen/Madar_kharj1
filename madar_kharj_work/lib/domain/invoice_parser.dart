@@ -136,22 +136,23 @@ class InvoiceParser {
       if (hasToman) tomanEvidence++;
 
       final amount = values.last;
+      final labelledAmount = values.first;
       candidates.addAll(values);
       if (_hasAny(line, _discountHints)) {
-        discount ??= amount;
+        discount ??= labelledAmount;
         continue;
       }
       if (_hasAny(line, _taxHints)) {
-        tax ??= amount;
+        tax ??= labelledAmount;
         continue;
       }
       if (_hasAny(line, _subtotalHints)) {
-        subtotal ??= amount;
+        subtotal ??= labelledAmount;
         continue;
       }
       if (_hasAny(line, _grandTotalHints) ||
           (_hasAny(line, _genericTotalHints) && !_hasAny(line, _subtotalHints))) {
-        explicitTotal = amount;
+        explicitTotal = labelledAmount;
         explicitTotalFound = true;
         continue;
       }
