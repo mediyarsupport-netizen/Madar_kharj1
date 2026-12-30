@@ -941,10 +941,92 @@ class _HomeState extends State<Home> {
     }
   }
 
+  void _showAppMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: isError
+              ? const Color(0xFF542D38)
+              : const Color(0xFF183D43),
+          elevation: 14,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          duration: const Duration(seconds: 4),
+          content: Row(
+            children: [
+              Icon(
+                isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+                color: isError ? const Color(0xFFFFA7A7) : mint,
+                size: 23,
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  message,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontFamily: 'Vazirmatn',
+                    fontSize: 15,
+                    height: 1.55,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+  }
+
   Future<void> openAddCostForm() async {
     if (!mounted) return;
     try {
-      // اگر هنوز عضوی تعریف نشده، به‌جای توقف بی‌صدا مسیر افزودن عضو را باز کن.
+      // تا وقتی دورهمی ساخته نشده، کاربر باید دلیل باز نشدن فرم را واضح ببیند.
+      if (activeGathering == null) {
+        final shouldCreateGathering = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.groups_rounded, color: gold),
+                SizedBox(width: 9),
+                Expanded(child: Text('اول یک دورهمی بساز')),
+              ],
+            ),
+            content: const Text(
+              'برای ثبت هزینه، اول باید یک دورهمی داشته باشی. اسم دورهمی‌ات رو بساز تا بعد اعضا و هزینه‌ها رو ثبت کنیم.',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontFamily: 'Vazirmatn',
+                fontSize: 15,
+                height: 1.7,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('فعلاً نه'),
+              ),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('ساخت دورهمی'),
+              ),
+            ],
+          ),
+        );
+        if (shouldCreateGathering != true || !mounted) return;
+        await createGathering();
+        return;
+      }
+
+      // اگر دورهمی هست اما عضوی ندارد، مسیر افزودن عضو را پیشنهاد بده.
       if (people.isEmpty) {
         final addFirstMember = await showDialog<bool>(
           context: context,
@@ -971,26 +1053,14 @@ class _HomeState extends State<Home> {
       await addCost();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Text('فرم ثبت هزینه باز نشد. دوباره امتحان کن.'),
-            action: SnackBarAction(
-              label: 'باشه',
-              onPressed: () {},
-            ),
-          ),
-        );
+      _showAppMessage('فرم ثبت هزینه باز نشد. دوباره امتحان کن.', isError: true);
       debugPrint('openAddCostForm failed: $error');
     }
   }
 
   Future<bool> addCost({String? initialTitle, int? initialAmount, String? initialPayer, Set<String>? initialParticipants, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256, List<Map<String, dynamic>>? invoiceLineItems, bool requireExplicitPayer = false, bool requireExplicitParticipants = false}) async {
     if (people.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
-      );
+      _showAppMessage('برای ثبت هزینه، اول حداقل یک عضو به این دورهمی اضافه کن.', isError: true);
       return false;
     }
     titleCtrl.text = initialTitle ?? '';
