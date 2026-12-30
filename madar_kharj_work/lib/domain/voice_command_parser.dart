@@ -49,10 +49,22 @@ class VoiceCommandParser {
 
     String? payer;
     for (final person in people) {
-      if (normalized.contains(normalize(person).toLowerCase())) {
+      final escapedName = RegExp.escape(normalize(person).toLowerCase());
+      final paidByPerson = RegExp(
+        '$escapedName\\s*(?:پرداخت کرد|حساب کرد|کارت کشید)',
+      ).hasMatch(normalized);
+      final personAfterPayment = RegExp(
+        '(?:پرداخت کرد|حساب کرد|کارت کشید)\\s*$escapedName',
+      ).hasMatch(normalized);
+      if (paidByPerson || personAfterPayment) {
         payer = person;
         break;
       }
+    }
+    if (payer == null) {
+      final onlyMentioned = people.where((person) =>
+          normalized.contains(normalize(person).toLowerCase())).toList();
+      if (onlyMentioned.length == 1) payer = onlyMentioned.first;
     }
 
     int? participantCount;
