@@ -662,23 +662,41 @@ class _HomeState extends State<Home> {
     try {
       final image = await ImagePicker().pickImage(source: source, imageQuality: 90, maxWidth: 2400);
       if (image == null || !mounted) return;
-      String recognizedText;
-      try {
-        recognizedText = await TesseractOcr.extractText(
-          image.path,
-          config: const OCRConfig(
-            language: 'fas+eng',
-            engine: OCREngine.tesseract,
-            options: {'tessedit_pageseg_mode': '6', 'preserve_interword_spaces': '1'},
-          ),
-        );
-        if (recognizedText.trim().isEmpty) {
-          throw StateError('Tesseract returned no text');
+      // Run several page-segmentation strategies; invoices vary between
+      // single blocks, columns and sparse/table-like layouts.
+      final ocrCandidates = <String>[];
+      for (final pageMode in ['6', '4', '11']) {
+        try {
+          final text = await TesseractOcr.extractText(
+            image.path,
+            config: OCRConfig(
+              language: 'fas+eng',
+              engine: OCREngine.tesseract,
+              options: {
+                'tessedit_pageseg_mode': pageMode,
+                'preserve_interword_spaces': '1',
+              },
+            ),
+          );
+          if (text.trim().isNotEmpty) ocrCandidates.add(text);
+        } catch (_) {
+          // A failed OCR strategy should not prevent the other passes.
         }
-      } catch (_) {
-        recognizedText = '';
       }
-      final draft = InvoiceParser.parse(recognizedText);
+      String recognizedText = '';
+      InvoiceDraft? bestDraft;
+      for (final candidate in ocrCandidates) {
+        final parsed = InvoiceParser.parse(candidate);
+        final score = parsed.confidence + parsed.lineItems.length.clamp(0, 8);
+        final bestScore = bestDraft == null
+            ? -1
+            : bestDraft.confidence + bestDraft.lineItems.length.clamp(0, 8);
+        if (score > bestScore) {
+          recognizedText = candidate;
+          bestDraft = parsed;
+        }
+      }
+      final draft = bestDraft ?? InvoiceParser.parse('');
       final titleDraft = TextEditingController(text: draft.suggestedTitle);
       final amountDraft = TextEditingController(text: draft.suggestedTotal?.toString() ?? '');
       try {
@@ -699,7 +717,21 @@ class _HomeState extends State<Home> {
                   const SizedBox(height: 12),
                   TextField(controller: titleDraft, decoration: const InputDecoration(labelText: 'عنوان هزینه')),
                   TextField(controller: amountDraft, keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'جمع کل (تومان)')),
+                    decoration: InputDecoration(
+                      labelText: draft.currency == InvoiceCurrency.rial
+                          ? 'جمع کل (تومان؛ تبدیل‌شده از ریال)'
+                          : 'جمع کل (تومان)',
+                    )),
+                  if (draft.warnings.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    ...draft.warnings.map((warning) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('⚠ $warning',
+                        style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+                    )),
+                  ],
+                  Text('اطمینان استخراج: ${draft.confidence}٪',
+                    style: const TextStyle(color: Colors.white54, fontSize: 11)),
                   const SizedBox(height: 12),
                   Text('مبالغ پیدا‌شده: ${draft.amountCandidates.isEmpty ? 'موردی پیدا نشد' : draft.amountCandidates.map(money).join('، ')}',
                     style: const TextStyle(color: mint, fontSize: 12)),
