@@ -518,6 +518,11 @@ class _HomeState extends State<Home> {
           const SnackBar(content: Text('مبلغ از فرمان پیدا نشد؛ مبلغ را در فرم ثبت هزینه وارد کن.')),
         );
       }
+      if (draft.participantCount != null && draft.participants == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('گفتی هزینه بین ${draft.participantCount} نفر تقسیم شود؛ اعضا را در فرم مشخص کن.')),
+        );
+      }
       await addCost(
         initialTitle: draft.title,
         initialAmount: draft.amount,
