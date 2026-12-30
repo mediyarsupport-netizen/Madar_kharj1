@@ -4,9 +4,10 @@ import 'package:crypto/crypto.dart';
 import 'package:tesseract_ocr/tesseract_ocr.dart';
 import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import 'domain/voice_command_parser.dart';
 import 'data/local_store.dart';
 import 'domain/gathering.dart';
 import 'domain/expense_allocation.dart';
@@ -362,6 +363,173 @@ class _HomeState extends State<Home> {
     save();
     Navigator.pop(dialogContext);
   }
+  Future<void> voiceExpenseAssistant() async {
+    final speech = SpeechToText();
+    final commandController = TextEditingController();
+    var initialized = false;
+    var listening = false;
+    var status = 'برای ثبت صوتی، دکمه میکروفون را بزن.';
+    String? localeId;
+
+    try {
+      final command = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, refresh) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.graphic_eq_rounded, color: mint),
+                SizedBox(width: 8),
+                Text('دستیار صوتی مادر خرج'),
+              ],
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(status, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: commandController,
+                    maxLines: 4,
+                    minLines: 2,
+                    decoration: const InputDecoration(
+                      hintText: 'مثلاً: دیشب رستوران رفتیم، سه میلیون و ششصد شد، محمد پرداخت کرد، بین چهار نفر تقسیم کن.',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'تشخیص گفتار فقط در حالت روی‌دستگاه درخواست می‌شود؛ اگر زبان فارسی آفلاین روی گوشی نصب نباشد، می‌توانی متن را دستی وارد کنی. صدای خام ذخیره نمی‌شود.',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: listening
+                        ? () async {
+                            await speech.stop();
+                            refresh(() {
+                              listening = false;
+                              status = 'گفتار متوقف شد؛ متن را بررسی کن.';
+                            });
+                          }
+                        : () async {
+                            try {
+                              if (!initialized) {
+                                final available = await speech.initialize(
+                                  onStatus: (value) {
+                                    if (dialogContext.mounted) {
+                                      refresh(() {
+                                        listening = speech.isListening;
+                                        status = listening ? 'در حال شنیدن صدای تو...' : 'آماده دریافت فرمان صوتی';
+                                      });
+                                    }
+                                  },
+                                  onError: (error) {
+                                    if (dialogContext.mounted) {
+                                      refresh(() {
+                                        listening = false;
+                                        status = 'تشخیص گفتار در دسترس نیست؛ متن را دستی وارد کن.';
+                                      });
+                                    }
+                                  },
+                                );
+                                initialized = available;
+                                if (!available) {
+                                  refresh(() => status = 'سرویس تشخیص گفتار گوشی فعال نیست؛ متن را دستی وارد کن.');
+                                  return;
+                                }
+                                final locales = await speech.locales();
+                                for (final locale in locales) {
+                                  if (locale.localeId.toLowerCase().startsWith('fa')) {
+                                    localeId = locale.localeId;
+                                    break;
+                                  }
+                                }
+                                if (localeId == null) {
+                                  refresh(() => status = 'زبان فارسی روی سرویس گفتار گوشی نصب نیست؛ متن را دستی وارد کن.');
+                                  return;
+                                }
+                              }
+                              await speech.listen(
+                                localeId: localeId,
+                                listenOptions: SpeechListenOptions(
+                                  onDevice: true,
+                                  partialResults: true,
+                                  listenMode: ListenMode.dictation,
+                                ),
+                                onResult: (result) {
+                                  if (dialogContext.mounted) {
+                                    refresh(() {
+                                      commandController.text = result.recognizedWords;
+                                      commandController.selection = TextSelection.collapsed(
+                                        offset: commandController.text.length,
+                                      );
+                                      status = result.finalResult
+                                          ? 'گفتار دریافت شد؛ متن را بررسی کن.'
+                                          : 'در حال تبدیل گفتار به متن...';
+                                    });
+                                  }
+                                },
+                              );
+                              refresh(() {
+                                listening = true;
+                                status = 'در حال شنیدن صدای تو...';
+                              });
+                            } catch (_) {
+                              refresh(() {
+                                listening = false;
+                                status = 'شروع میکروفون ممکن نشد؛ مجوز و سرویس گفتار گوشی را بررسی کن.';
+                              });
+                            }
+                          },
+                    icon: Icon(listening ? Icons.stop_circle_outlined : Icons.mic_rounded),
+                    label: Text(listening ? 'توقف شنیدن' : 'شروع فرمان صوتی'),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  if (speech.isListening) await speech.cancel();
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                },
+                child: const Text('لغو'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  if (speech.isListening) await speech.stop();
+                  if (dialogContext.mounted) {
+                    Navigator.pop(dialogContext, commandController.text.trim());
+                  }
+                },
+                child: const Text('بررسی فرمان'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (command == null || command.isEmpty || !mounted) return;
+      final draft = VoiceCommandParser.parse(command, people);
+      if (draft.amount == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('مبلغ از فرمان پیدا نشد؛ مبلغ را در فرم ثبت هزینه وارد کن.')),
+        );
+      }
+      await addCost(
+        initialTitle: draft.title,
+        initialAmount: draft.amount,
+        initialPayer: draft.payer,
+        initialParticipants: draft.participants,
+      );
+    } finally {
+      if (speech.isListening) await speech.cancel();
+      commandController.dispose();
+    }
+  }
+
   Future<void> scanInvoice() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -399,13 +567,7 @@ class _HomeState extends State<Home> {
           throw StateError('Tesseract returned no text');
         }
       } catch (_) {
-        final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-        try {
-          final result = await recognizer.processImage(InputImage.fromFilePath(image.path));
-          recognizedText = result.text;
-        } finally {
-          await recognizer.close();
-        }
+        recognizedText = '';
       }
       final draft = InvoiceParser.parse(recognizedText);
       final titleDraft = TextEditingController(text: draft.suggestedTitle);
@@ -516,7 +678,7 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<bool> addCost({String? initialTitle, int? initialAmount, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256}) async {
+  Future<bool> addCost({String? initialTitle, int? initialAmount, String? initialPayer, Set<String>? initialParticipants, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256}) async {
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
@@ -525,8 +687,13 @@ class _HomeState extends State<Home> {
     }
     titleCtrl.text = initialTitle ?? '';
     amountCtrl.text = initialAmount?.toString() ?? '';
-    final selectedPayers = <String>{people.first};
-    final selectedParticipants = <String>{...people};
+    final selectedPayers = <String>{people.contains(initialPayer) ? initialPayer! : people.first};
+    final selectedParticipants = <String>{
+      if (initialParticipants != null && initialParticipants.any(people.contains))
+        ...initialParticipants.where(people.contains)
+      else
+        ...people,
+    };
     final payerControllers = <String, TextEditingController>{
       for (final person in people) person: TextEditingController(),
     };
@@ -747,7 +914,7 @@ class _HomeState extends State<Home> {
   Widget homePage()=>ListView(padding:const EdgeInsets.all(18),children:[
     const SizedBox(height:12),Text('تو خوش بگذرون،',style:TextStyle(fontSize:26,fontWeight:FontWeight.w800)),const Text('حسابش با مادر خرج!',style:TextStyle(fontSize:22,color:mint,fontWeight:FontWeight.w800)),
     const SizedBox(height:20),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('مجموع هزینه‌ها',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),Text(money(total),style:const TextStyle(fontSize:27,fontWeight:FontWeight.bold,color:mint)),const SizedBox(height:12),Row(children:[Expanded(child:Text('${people.length} نفر',style:const TextStyle(color:Colors.white70))),Expanded(child:Text('${costs.length} هزینه',style:const TextStyle(color:Colors.white70)))])])),
-    const SizedBox(height:16),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('شروع سریع',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),const SizedBox(height:12),Row(children:[Expanded(child:FilledButton.icon(onPressed:addPerson,icon:const Icon(Icons.person_add),label:const Text('افزودن عضو'))),const SizedBox(width:8),Expanded(child:FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور')))])])),
+    const SizedBox(height:16),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('شروع سریع',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),const SizedBox(height:12),Row(children:[Expanded(child:FilledButton.icon(onPressed:addPerson,icon:const Icon(Icons.person_add),label:const Text('افزودن عضو'))),const SizedBox(width:8),Expanded(child:FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور')))]),const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton.tonalIcon(onPressed:voiceExpenseAssistant,icon:const Icon(Icons.mic_rounded),label:const Text('ثبت هزینه با فرمان صوتی')))])),
     const SizedBox(height:18),const Text('آخرین هزینه‌ها',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),
     if(costs.isEmpty) glass(child:const Text('هنوز هزینه‌ای ثبت نشده. اولین هزینه رو اضافه کن.')) else ...costs.reversed.take(4).map(costTile)
   ]);
