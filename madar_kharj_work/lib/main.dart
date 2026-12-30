@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'domain/settlement_engine.dart';
 
 void main() => runApp(const MadarApp());
 
@@ -66,7 +67,7 @@ class _HomeState extends State<Home> {
   Future<void> addCost() async {
     titleCtrl.clear(); amountCtrl.clear();
     String? payer = people.isEmpty ? null : people.first;
-    await showDialog(context:context,builder:(c)=>StatefulBuilder(builder:(c,refresh)=>AlertDialog(title:const Text('ثبت هزینه'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:titleCtrl,decoration:const InputDecoration(labelText:'عنوان هزینه')),TextField(controller:amountCtrl,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ به تومان')),const SizedBox(height:8),DropdownButtonFormField<String>(value:payer,items:people.map((p)=>DropdownMenuItem(value:p,child:Text(p))).toList(),onChanged:(v)=>refresh(()=>payer=v),decoration:const InputDecoration(labelText:'پرداخت‌کننده'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('لغو')),FilledButton(onPressed:(){final a=int.tryParse(amountCtrl.text.replaceAll(',',''));if(titleCtrl.text.trim().isNotEmpty&&a!=null&&a>0&&payer!=null){setState(()=>costs.add({'title':titleCtrl.text.trim(),'amount':a,'payer':payer}));save();}Navigator.pop(c);},child:const Text('ثبت'))])));
+    await showDialog(context:context,builder:(c)=>StatefulBuilder(builder:(c,refresh)=>AlertDialog(title:const Text('ثبت هزینه'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:titleCtrl,decoration:const InputDecoration(labelText:'عنوان هزینه')),TextField(controller:amountCtrl,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ به تومان')),const SizedBox(height:8),DropdownButtonFormField<String>(value:payer,items:people.map((p)=>DropdownMenuItem(value:p,child:Text(p))).toList(),onChanged:(v)=>refresh(()=>payer=v),decoration:const InputDecoration(labelText:'پرداخت‌کننده'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('لغو')),FilledButton(onPressed:(){final a=int.tryParse(amountCtrl.text.replaceAll(',',''));if(titleCtrl.text.trim().isNotEmpty&&a!=null&&a>0&&payer!=null){setState(()=>costs.add({'title':titleCtrl.text.trim(),'amount':a,'payer':payer,'participants':List<String>.from(people)}));save();}Navigator.pop(c);},child:const Text('ثبت'))])));
   }
   @override Widget build(BuildContext context) {
     final pages = [homePage(), peoplePage(), costsPage(), reportPage()];
@@ -92,5 +93,83 @@ class _HomeState extends State<Home> {
   Widget peoplePage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('اعضای دورهمی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addPerson,icon:const Icon(Icons.add),label:const Text('افزودن'))]),const SizedBox(height:12),if(people.isEmpty)glass(child:const Text('هنوز کسی اضافه نشده.')),...people.map((p)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[CircleAvatar(backgroundColor:mint.withOpacity(.18),child:Text(p.characters.first,style:const TextStyle(color:mint))),const SizedBox(width:12),Expanded(child:Text(p)),IconButton(onPressed:(){setState(()=>people.remove(p));save();},icon:const Icon(Icons.delete_outline))]))))]);
   Widget costsPage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('هزینه‌ها',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addCost,icon:const Icon(Icons.add),label:const Text('ثبت'))]),const SizedBox(height:12),if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),...costs.reversed.map(costTile)]);
   Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[const Icon(Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize:12))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
-  Widget reportPage()=>ListView(padding:const EdgeInsets.all(18),children:[const Text('گزارش دورهمی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:14),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('جمع کل پرداخت‌ها'),const SizedBox(height:8),Text(money(total),style:const TextStyle(color:mint,fontSize:26,fontWeight:FontWeight.bold)),const Divider(height:24),Text('تعداد اعضا: ${people.length}'),Text('تعداد هزینه‌ها: ${costs.length}')]))]);
+  Map<String, int> _calculateBalances() {
+    final paid = <String, int>{for (final p in people) p: 0};
+    final shares = <String, int>{for (final p in people) p: 0};
+    for (final cost in costs) {
+      final amount = cost['amount'] as int;
+      final payer = cost['payer'] as String;
+      paid[payer] = (paid[payer] ?? 0) + amount;
+      final savedParticipants = cost['participants'];
+      final participants = savedParticipants is List
+          ? savedParticipants.cast<String>().where(people.contains).toList()
+          : List<String>.from(people);
+      if (participants.isEmpty) continue;
+      final base = amount ~/ participants.length;
+      var remainder = amount % participants.length;
+      for (final person in participants) {
+        final share = base + (remainder > 0 ? 1 : 0);
+        if (remainder > 0) remainder--;
+        shares[person] = (shares[person] ?? 0) + share;
+      }
+    }
+    return SettlementEngine.balances(paidByPerson: paid, shareByPerson: shares);
+  }
+
+  Widget settlementCard() {
+    if (people.isEmpty || costs.isEmpty) {
+      return glass(child: const Text('برای محاسبه تسویه، اول اعضا و هزینه‌ها رو ثبت کن.'));
+    }
+    try {
+      final balances = _calculateBalances();
+      final transfers = SettlementEngine.suggestTransfers(balances);
+      final active = balances.entries.where((e) => e.value != 0).toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      return glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('تسویه پیشنهادی', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        const Text('محاسبه بر اساس تقسیم مساوی بین اعضای ثبت‌شده برای هر هزینه',
+          style: TextStyle(color: Colors.white60, fontSize: 12)),
+        const Divider(height: 22),
+        if (active.isEmpty)
+          const Text('همه حساب‌ها صافه؛ هیچ بدهی‌ای باقی نمونده!', style: TextStyle(color: mint))
+        else ...active.map((entry) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            Expanded(child: Text(entry.key)),
+            Text(entry.value > 0 ? 'طلبکار' : 'بدهکار',
+              style: TextStyle(color: entry.value > 0 ? mint : gold)),
+            const SizedBox(width: 10),
+            Text(money(entry.value.abs()), style: const TextStyle(fontWeight: FontWeight.bold)),
+          ]),
+        )),
+        if (transfers.isNotEmpty) ...[
+          const Divider(height: 22),
+          const Text('چه کسی به چه کسی پرداخت کند؟', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          ...transfers.map((t) => Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Row(children: [
+              Expanded(child: Text('${t.from}  ←  ${t.to}')),
+              Text(money(t.amount), style: const TextStyle(color: mint, fontWeight: FontWeight.bold)),
+            ]),
+          )),
+        ],
+      ]));
+    } catch (e) {
+      return glass(child: Text('برای محاسبه تسویه، اطلاعات پرداخت و سهم‌ها باید با هم برابر باشند.\n$e'));
+    }
+  }
+
+  Widget reportPage()=>ListView(padding:const EdgeInsets.all(18),children:[
+    const Text('گزارش و تسویه دورهمی',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+    const SizedBox(height:14),
+    glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('جمع کل پرداخت‌ها'),const SizedBox(height:8),
+      Text(money(total),style:const TextStyle(color:mint,fontSize:26,fontWeight:FontWeight.bold)),
+      const Divider(height:24),Text('تعداد اعضا: ${people.length}'),Text('تعداد هزینه‌ها: ${costs.length}')
+    ])),
+    const SizedBox(height:14),
+    settlementCard(),
+  ]);
 }
