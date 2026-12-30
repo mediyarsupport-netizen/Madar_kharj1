@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "madar_kharj_source_v0_3_2.zip"
+      - "madar_kharj_work/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
@@ -16,57 +16,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Check source archive
-        run: |
-          test -f madar_kharj_source_v0_3_2.zip || {
-            echo "Upload madar_kharj_source_v0_3_2.zip to the repository root first."
-            exit 1
-          }
-
-      - name: Extract source
-        run: unzip -q madar_kharj_source_v0_3_2.zip -d extracted
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
-      - name: Generate Android project scaffold
+      - name: Generate Android project
         run: flutter create --platforms=android --org ir.madarkharj --project-name madar_kharj build_app
-
-      - name: Apply app source
+      - name: Apply source
         run: |
-          cp extracted/madar_kharj_work/lib/main.dart build_app/lib/main.dart
-          cp extracted/madar_kharj_work/pubspec.yaml build_app/pubspec.yaml
-          mkdir -p build_app/android/app/src/main/kotlin/ir/madarkharj/madar_kharj
-          cp extracted/madar_kharj_work/android/app/src/main/kotlin/ir/madarkharj/madar_kharj/MainActivity.kt build_app/android/app/src/main/kotlin/ir/madarkharj/madar_kharj/MainActivity.kt
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("build_app/android/app/src/main/AndroidManifest.xml")
-          s = p.read_text()
-          marker = '<application'
-          permissions = '    <uses-permission android:name="android.permission.SEND_SMS" />\\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n    <uses-permission android:name="android.permission.CAMERA" />\\n'
-          if 'android.permission.SEND_SMS' not in s:
-              s = s.replace(marker, permissions + marker, 1)
-          p.write_text(s)
-          PY
-
+          cp madar_kharj_work/lib/main.dart build_app/lib/main.dart
+          cp madar_kharj_work/pubspec.yaml build_app/pubspec.yaml
       - name: Resolve packages
         working-directory: build_app
         run: flutter pub get
-
       - name: Build release APK
         working-directory: build_app
         run: flutter build apk --release
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
