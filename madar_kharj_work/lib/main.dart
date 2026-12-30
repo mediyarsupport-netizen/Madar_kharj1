@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'data/local_store.dart';
 import 'domain/settlement_engine.dart';
 
 void main() => runApp(const MadarApp());
@@ -31,6 +31,7 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   final people = <String>[];
   final costs = <Map<String,dynamic>>[];
+  final localStore = LocalStore();
   final personCtrl = TextEditingController();
   final titleCtrl = TextEditingController();
   final amountCtrl = TextEditingController();
@@ -40,18 +41,35 @@ class _HomeState extends State<Home> {
 
   @override void initState() { super.initState(); load(); }
   Future<void> load() async {
-    final p = await SharedPreferences.getInstance();
-    final raw = p.getString('madar_data');
-    if (raw != null) {
-      final j = jsonDecode(raw);
-      people.addAll(List<String>.from(j['people'] ?? []));
-      costs.addAll((j['costs'] as List? ?? []).map((e) => Map<String,dynamic>.from(e)));
+    try {
+      final data = await localStore.load();
+      people
+        ..clear()
+        ..addAll(List<String>.from(data['people'] as List));
+      costs
+        ..clear()
+        ..addAll((data['costs'] as List).map(
+          (e) => Map<String, dynamic>.from(e as Map),
+        ));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('خواندن اطلاعات ذخیره‌شده با مشکل روبه‌رو شد.')),
+        );
+      }
     }
     if (mounted) setState(() {});
   }
   Future<void> save() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString('madar_data', jsonEncode({'people':people,'costs':costs}));
+    try {
+      await localStore.save(people: people, costs: costs);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ذخیره اطلاعات انجام نشد؛ فضای گوشی را بررسی کن.')),
+        );
+      }
+    }
   }
   Widget glass({required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) =>
     ClipRRect(borderRadius: BorderRadius.circular(24), child: BackdropFilter(
