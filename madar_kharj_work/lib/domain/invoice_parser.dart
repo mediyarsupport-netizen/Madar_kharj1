@@ -77,7 +77,11 @@ class InvoiceParser {
         quantity = int.tryParse(quantityMatch.group(1)!) ?? 1;
         description = description.substring(0, quantityMatch.start).trim();
       }
-      if (description.isNotEmpty) {
+      final lowerLine = normalized.toLowerCase();
+      final isTotalLine = lowerLine.contains('total') || lowerLine.contains('payable') ||
+          lowerLine.contains('amount due') || lowerLine.contains('جمع کل') ||
+          lowerLine.contains('مبلغ نهایی') || lowerLine.contains('قابل پرداخت');
+      if (description.isNotEmpty && !isTotalLine) {
         lineItems.add(InvoiceLineItem(
           description: description,
           amount: amount,
