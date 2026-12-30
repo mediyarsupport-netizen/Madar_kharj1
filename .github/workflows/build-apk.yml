@@ -16,6 +16,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate dashboard navigation source
+        run: |
+          if grep -Fq '\\n        NavigationDestination' madar_kharj_work/lib/main.dart; then
+            echo "Malformed escaped newline found in bottom navigation."
+            exit 1
+          fi
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
