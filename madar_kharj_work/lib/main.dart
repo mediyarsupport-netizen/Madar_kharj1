@@ -842,6 +842,18 @@ class _HomeState extends State<Home> {
     }
   }
 
+  Future<void> openAddCostForm() async {
+    if (!mounted) return;
+    try {
+      await addCost();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('فرم ثبت هزینه باز نشد. یک‌بار دیگر امتحان کن.')),
+      );
+    }
+  }
+
   Future<bool> addCost({String? initialTitle, int? initialAmount, String? initialPayer, Set<String>? initialParticipants, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256, List<Map<String, dynamic>>? invoiceLineItems, bool requireExplicitPayer = false, bool requireExplicitParticipants = false}) async {
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1169,7 +1181,7 @@ class _HomeState extends State<Home> {
         SafeArea(child:pages[tab]),
       ]),
       floatingActionButton: tab==3 ? FloatingActionButton.extended(
-        onPressed:addCost,
+        onPressed:openAddCostForm,
         backgroundColor:mint,
         foregroundColor:bg,
         icon:const Icon(Icons.add),
@@ -1403,9 +1415,9 @@ class _HomeState extends State<Home> {
       Row(children: [const Expanded(child: Text('دسترسی سریع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontSize: 11))]),
       const SizedBox(height: 11),
       SizedBox(height: 116, child: ListView(scrollDirection: Axis.horizontal, children: [
-        _quickTile(Icons.add_circle_outline_rounded, 'ثبت هزینه', const Color(0xFF43E0B0), addCost),
+        _quickTile(Icons.add_circle_outline_rounded, 'ثبت هزینه', const Color(0xFF43E0B0), openAddCostForm),
         _quickTile(Icons.document_scanner_rounded, 'اسکن فاکتور', const Color(0xFFD58BFF), scanInvoice),
-        _quickTile(Icons.calculate_rounded, 'تقسیم هزینه', const Color(0xFF39C8FF), addCost),
+        _quickTile(Icons.calculate_rounded, 'تقسیم هزینه', const Color(0xFF39C8FF), openAddCostForm),
         _quickTile(Icons.handshake_rounded, 'تسویه حساب', const Color(0xFFFFC36F), addSettlement),
         _quickTile(Icons.bar_chart_rounded, 'گزارش‌ها', const Color(0xFF9D9BFF), () => setState(() => tab = 2)),
       ])),
