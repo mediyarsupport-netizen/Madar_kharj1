@@ -151,9 +151,7 @@ class VoiceCommandParser {
       return total + current;
     }
 
-    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*
-}
-).hasMatch(word)).toList();
+    final numeric = words.where((word) => RegExp(r'^\d[\d,.]*$').hasMatch(word)).toList();
     if (numeric.isNotEmpty) {
       final cleaned = numeric.first.replaceAll(RegExp(r'[^0-9]'), '');
       return int.tryParse(cleaned);
