@@ -232,7 +232,7 @@ class _HomeState extends State<Home> {
     ClipRRect(
       borderRadius: BorderRadius.circular(26),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
@@ -240,16 +240,16 @@ class _HomeState extends State<Home> {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: [
-                Colors.white.withOpacity(.115),
-                const Color(0xFF163447).withOpacity(.48),
-                Colors.white.withOpacity(.035),
+                Colors.white.withOpacity(.16),
+                const Color(0xFF163F5A).withOpacity(.58),
+                const Color(0xFF071522).withOpacity(.72),
               ],
               stops: const [0, .52, 1],
             ),
             borderRadius: BorderRadius.circular(26),
             border: Border.all(
-              color: Colors.white.withOpacity(.19),
-              width: 1,
+              color: Colors.white.withOpacity(.28),
+              width: 1.15,
             ),
             boxShadow: [
               BoxShadow(
@@ -1002,7 +1002,7 @@ class _HomeState extends State<Home> {
       ),
       body: Stack(children:[Positioned(top:-80,right:-70,child:glow(220,mint)),Positioned(bottom:40,left:-90,child:glow(240,gold)),SafeArea(child:pages[tab])]),
       floatingActionButton: tab==0||tab==2 ? FloatingActionButton.extended(onPressed:tab==0?addCost:addCost,backgroundColor:mint,foregroundColor:bg,icon:const Icon(Icons.add),label:const Text('ثبت هزینه')) : null,
-      bottomNavigationBar: NavigationBar(backgroundColor:const Color(0xFF0C1C28),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
+      bottomNavigationBar: NavigationBar(backgroundColor:const Color(0xD90A1A2B),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
         NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'خانه'),
         NavigationDestination(icon:Icon(Icons.groups_rounded),label:'اعضا'),
         NavigationDestination(icon:Icon(Icons.receipt_long_rounded),label:'هزینه‌ها'),
@@ -1085,110 +1085,85 @@ class _HomeState extends State<Home> {
   );
 
   Widget homePage() => ListView(
-    padding: const EdgeInsets.fromLTRB(18, 12, 18, 112),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 112),
     children: [
       Row(children: [
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('سلام، خوش اومدی', style: TextStyle(color: Colors.white60, fontSize: 13)),
-          SizedBox(height: 5),
-          Text('حساب‌وکتاب، با خیال راحت.', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.4)),
-        ])),
-        Container(
-          width: 46, height: 46,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.07), border: Border.all(color: Colors.white.withOpacity(.16)), boxShadow: [BoxShadow(color: mint.withOpacity(.10), blurRadius: 20)]),
-          child: const Icon(Icons.account_balance_wallet_rounded, color: mint),
-        ),
-      ]),
-      const SizedBox(height: 8),
-      Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontSize: 12, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 22),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: Stack(children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1D665D), Color(0xFF123B43), Color(0xFF102534)]),
-              border: Border.all(color: Colors.white.withOpacity(.20)),
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [BoxShadow(color: mint.withOpacity(.15), blurRadius: 30, offset: const Offset(0, 14))],
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const Expanded(child: Text('مجموع هزینه‌های دورهمی', style: TextStyle(color: Colors.white70, fontSize: 13))),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white24)),
-                  child: const Row(children: [Icon(Icons.auto_awesome, size: 13, color: Color(0xFFE7C98A)), SizedBox(width: 5), Text('نمای کلی', style: TextStyle(fontSize: 10, color: Colors.white))]),
-                ),
-              ]),
-              const SizedBox(height: 14),
-              Text(money(total), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -.5)),
-              const SizedBox(height: 18),
-              Container(height: 1, color: Colors.white.withOpacity(.16)),
-              const SizedBox(height: 14),
-              Row(children: [
-                Expanded(child: _heroMetric(Icons.groups_rounded, '\${people.length}', 'نفر')),
-                Container(width: 1, height: 34, color: Colors.white24),
-                Expanded(child: _heroMetric(Icons.receipt_long_rounded, '\${costs.length}', 'هزینه ثبت‌شده')),
-                Container(width: 1, height: 34, color: Colors.white24),
-                Expanded(child: _heroMetric(Icons.check_circle_outline_rounded, '\${settlements.length}', 'تسویه')),
-              ]),
-            ]),
-          ),
-          Positioned(top: -48, left: -32, child: Container(width: 150, height: 150, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.035)))),
-          Positioned(bottom: -62, right: 100, child: Container(width: 130, height: 130, decoration: BoxDecoration(shape: BoxShape.circle, color: mint.withOpacity(.07)))),
+        IconButton(tooltip: 'اعلان‌ها', onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فعلاً اعلان جدیدی نداری.'))), icon: const Icon(Icons.notifications_none_rounded, color: Colors.white70, size: 26)),
+        const Spacer(),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          const Text('مادرخرج', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+          Text('تو خوش بگذرون، حسابش با مادرخرج!', style: TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w700)),
         ]),
-      ),
-      const SizedBox(height: 25),
-      Row(children: [
-        const Expanded(child: Text('دسته‌بندی هزینه‌ها', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
-        Text('شروع سریع', style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 10)),
+        const SizedBox(width: 10),
+        Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD98B), Color(0xFF9C641E)]), border: Border.all(color: Colors.white70, width: 1.2), boxShadow: [BoxShadow(color: gold.withOpacity(.32), blurRadius: 22)]), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF17202B), size: 27)),
       ]),
-      const SizedBox(height: 12),
-      GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 11,
-        mainAxisSpacing: 11,
-        childAspectRatio: 1.16,
-        children: [
-          categoryTile(icon: Icons.restaurant_rounded, title: 'رستوران‌گردان', subtitle: 'کافه، غذا و دورهمی', accent: const Color(0xFFFFB77B), onTap: () => addCost(initialTitle: 'رستوران')),
-          categoryTile(icon: Icons.shopping_basket_rounded, title: 'خرید سوپرمارکت', subtitle: 'خریدهای روزمره', accent: const Color(0xFF9BE2C2), onTap: () => addCost(initialTitle: 'خرید سوپرمارکت')),
-          categoryTile(icon: Icons.local_taxi_rounded, title: 'رفت‌وآمد', subtitle: 'تاکسی، بنزین و سفر', accent: const Color(0xFF9ABEFF), onTap: () => addCost(initialTitle: 'رفت‌وآمد')),
-          categoryTile(icon: Icons.movie_rounded, title: 'تفریح و سرگرمی', subtitle: 'سینما و برنامه‌ها', accent: const Color(0xFFD5B4FF), onTap: () => addCost(initialTitle: 'تفریح و سرگرمی')),
-        ],
-      ),
-      const SizedBox(height: 26),
-      Row(children: [
-        const Expanded(child: Text('ثبت سریع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
-        Text('بدون دردسر و مرحله اضافه', style: TextStyle(color: Colors.white.withOpacity(.45), fontSize: 10)),
-      ]),
-      const SizedBox(height: 12),
-      dashboardAction(icon: Icons.mic_rounded, title: 'ثبت هزینه با فرمان صوتی', subtitle: 'بگو چی خریدی و چقدر پرداخت کردی', onTap: voiceExpenseAssistant, accent: const Color(0xFF8DE2C5)),
-      const SizedBox(height: 10),
-      dashboardAction(icon: Icons.document_scanner_rounded, title: 'اسکن فاکتور با دوربین', subtitle: 'عکس بگیر یا از گالری انتخاب کن', onTap: scanInvoice, accent: const Color(0xFFE7C98A)),
-      const SizedBox(height: 10),
-      dashboardAction(icon: Icons.add_rounded, title: 'ثبت دستی هزینه', subtitle: 'مبلغ، پرداخت‌کننده و سهم هر نفر', onTap: addCost, accent: const Color(0xFF9ABEFF)),
-      const SizedBox(height: 10),
-      dashboardAction(icon: Icons.person_add_alt_1_rounded, title: 'افزودن عضو جدید', subtitle: 'همراهانت رو به دورهمی اضافه کن', onTap: addPerson, accent: const Color(0xFFD5B4FF)),
-      const SizedBox(height: 26),
-      Row(children: [
-        const Expanded(child: Text('آخرین فعالیت‌ها', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
-        TextButton(onPressed: () => setState(() => tab = 2), child: const Text('همه هزینه‌ها')),
-      ]),
-      const SizedBox(height: 4),
+      const SizedBox(height: 17),
+      glass(child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('موجودی دورهمی فعلی', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(height: 7),
+          Text(money(total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFFFFE4A9))),
+          const SizedBox(height: 9),
+          Row(children: [Icon(Icons.groups_rounded, color: mint, size: 17), const SizedBox(width: 5), Text('${people.length} عضو', style: const TextStyle(color: Colors.white70, fontSize: 11)), const SizedBox(width: 12), Icon(Icons.receipt_long_rounded, color: mint, size: 16), const SizedBox(width: 5), Text('${costs.length} هزینه', style: const TextStyle(color: Colors.white70, fontSize: 11))]),
+        ])),
+        Container(width: 66, height: 66, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF39D9F4).withOpacity(.10), border: Border.all(color: const Color(0xFF67DFFF).withOpacity(.55), width: 1.5), boxShadow: [BoxShadow(color: const Color(0xFF22BDEB).withOpacity(.22), blurRadius: 25)]), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF65DFFF), size: 34)),
+      ])),
+      const SizedBox(height: 19),
+      Row(children: [const Expanded(child: Text('دسترسی سریع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), Text(activeGathering?.title ?? 'دورهمی من', style: const TextStyle(color: mint, fontSize: 11))]),
+      const SizedBox(height: 11),
+      SizedBox(height: 116, child: ListView(scrollDirection: Axis.horizontal, children: [
+        _quickTile(Icons.add_circle_outline_rounded, 'ثبت هزینه', const Color(0xFF43E0B0), addCost),
+        _quickTile(Icons.document_scanner_rounded, 'اسکن فاکتور', const Color(0xFFD58BFF), scanInvoice),
+        _quickTile(Icons.calculate_rounded, 'تقسیم هزینه', const Color(0xFF39C8FF), () => setState(() => tab = 3)),
+        _quickTile(Icons.handshake_rounded, 'تسویه حساب', const Color(0xFFFFC36F), () => setState(() => tab = 3)),
+        _quickTile(Icons.bar_chart_rounded, 'گزارش‌ها', const Color(0xFF9D9BFF), () => setState(() => tab = 3)),
+      ])),
+      const SizedBox(height: 15),
+      Material(color: Colors.transparent, child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: voiceExpenseAssistant,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), gradient: const LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [Color(0xD914344E), Color(0xD90A2336), Color(0xD91A3150)]), border: Border.all(color: const Color(0xFF70DFFF).withOpacity(.48), width: 1.3), boxShadow: [BoxShadow(color: const Color(0xFF29BFEF).withOpacity(.16), blurRadius: 27, spreadRadius: -3), const BoxShadow(color: Colors.black38, blurRadius: 18, offset: Offset(0, 9))]),
+          child: Row(children: [
+            Container(width: 57, height: 57, decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [Color(0xFF5BE7FF), Color(0xFF294DDB)]), border: Border.all(color: Colors.white70, width: 1.4), boxShadow: [BoxShadow(color: const Color(0xFF35CFFF).withOpacity(.45), blurRadius: 24)]), child: const Icon(Icons.mic_rounded, color: Colors.white, size: 31)),
+            const SizedBox(width: 13),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              const Text('دستیار صوتی هوشمند', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              const Text('صحبت کن، ثبت می‌کنیم...', style: TextStyle(color: Colors.white70, fontSize: 11)),
+              const SizedBox(height: 7),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: List.generate(17, (i) => Container(margin: const EdgeInsets.symmetric(horizontal: 1.5), width: 3, height: [7,13,20,11,27,17,10,23,15,28,12,19,8,16,24,10,6][i].toDouble(), decoration: BoxDecoration(color: const Color(0xFF68DFFF).withOpacity(.9), borderRadius: BorderRadius.circular(5))))),
+            ])),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF7EDFFF), size: 28),
+          ]),
+        ),
+      )),
+      const SizedBox(height: 22),
+      Row(children: [const Expanded(child: Text('هزینه‌های اخیر', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), TextButton(onPressed: () => setState(() => tab = 2), child: const Text('مشاهده همه'))]),
       if (costs.isEmpty)
-        glass(child: Row(children: [
-          const Icon(Icons.receipt_long_rounded, color: mint, size: 26),
-          const SizedBox(width: 12),
-          const Expanded(child: Text('هنوز هزینه‌ای ثبت نشده. اولین هزینه رو ثبت کن.', style: TextStyle(color: Colors.white70, fontSize: 12))),
-        ]))
+        glass(child: const Row(children: [Icon(Icons.receipt_long_rounded, color: mint, size: 25), SizedBox(width: 10), Expanded(child: Text('هنوز هزینه‌ای ثبت نشده؛ اولین هزینه رو اضافه کن.', style: TextStyle(color: Colors.white70, fontSize: 12)))]))
       else
         ...costs.reversed.take(4).map(costTile),
+      const SizedBox(height: 18),
+      glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('خلاصه دورهمی', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 12),
+        Row(children: [Expanded(child: _heroMetric(Icons.groups_rounded, '${people.length}', 'عضو')), Expanded(child: _heroMetric(Icons.receipt_long_rounded, '${costs.length}', 'هزینه')), Expanded(child: _heroMetric(Icons.check_circle_outline_rounded, '${settlements.length}', 'تسویه'))]),
+      ])),
     ],
+  );
+
+  Widget _quickTile(IconData icon, String title, Color accent, VoidCallback onTap) => Padding(
+    padding: const EdgeInsets.only(left: 9),
+    child: Material(color: Colors.transparent, child: InkWell(
+      borderRadius: BorderRadius.circular(23), onTap: onTap,
+      child: Ink(width: 105, padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 12), decoration: BoxDecoration(borderRadius: BorderRadius.circular(23), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withOpacity(.30), const Color(0xFF142A3C).withOpacity(.96), Colors.white.withOpacity(.035)]), border: Border.all(color: accent.withOpacity(.55), width: 1.2), boxShadow: [BoxShadow(color: accent.withOpacity(.19), blurRadius: 19, offset: const Offset(0, 7)), const BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 6))]), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 33, color: accent, shadows: [Shadow(color: accent.withOpacity(.65), blurRadius: 15)]),
+        const SizedBox(height: 8),
+        Text(title, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+      ])),
+    )),
   );
 
   Widget _heroMetric(IconData icon, String value, String label) => Row(children: [
