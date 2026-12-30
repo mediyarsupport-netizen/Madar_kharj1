@@ -997,17 +997,168 @@ class _HomeState extends State<Home> {
       }
     }
   }
+  Widget _glassNavItem({
+    required int index,
+    required IconData icon,
+    required String label,
+    required Color accent,
+  }) {
+    final selected = tab == index;
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            if (tab != index) setState(() => tab = index);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            transform: Matrix4.translationValues(0, selected ? -8 : 0, 0),
+            margin: EdgeInsets.fromLTRB(3, selected ? 1 : 9, 3, selected ? 0 : 2),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(19),
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(.27),
+                        accent.withOpacity(.20),
+                        const Color(0xFF102A3B).withOpacity(.82),
+                      ],
+                    )
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(.12),
+                        const Color(0xFF173044).withOpacity(.48),
+                        Colors.white.withOpacity(.025),
+                      ],
+                    ),
+              border: Border.all(
+                color: selected ? accent.withOpacity(.72) : Colors.white.withOpacity(.16),
+                width: selected ? 1.25 : .8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: selected ? accent.withOpacity(.28) : Colors.black.withOpacity(.16),
+                  blurRadius: selected ? 19 : 10,
+                  offset: Offset(0, selected ? 7 : 4),
+                ),
+                if (selected)
+                  BoxShadow(color: Colors.white.withOpacity(.10), blurRadius: 8, offset: const Offset(0, -2)),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  width: selected ? 39 : 35,
+                  height: selected ? 36 : 33,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(selected ? 13 : 12),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(selected ? .30 : .18),
+                        accent.withOpacity(selected ? .25 : .12),
+                        const Color(0xFF071724).withOpacity(.60),
+                      ],
+                    ),
+                    border: Border.all(color: accent.withOpacity(selected ? .65 : .30)),
+                    boxShadow: [
+                      BoxShadow(color: accent.withOpacity(selected ? .24 : .10), blurRadius: selected ? 14 : 8, offset: const Offset(0, 3)),
+                      const BoxShadow(color: Colors.black26, blurRadius: 5, offset: Offset(0, 3)),
+                    ],
+                  ),
+                  child: Icon(
+                    icon,
+                    size: selected ? 23 : 21,
+                    color: selected ? Colors.white : Colors.white.withOpacity(.78),
+                    shadows: [Shadow(color: accent.withOpacity(.75), blurRadius: selected ? 12 : 6)],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  style: TextStyle(
+                    color: selected ? Colors.white : Colors.white.withOpacity(.68),
+                    fontSize: selected ? 10.5 : 9.5,
+                    fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                    shadows: selected ? [Shadow(color: accent.withOpacity(.65), blurRadius: 9)] : const [],
+                  ),
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override Widget build(BuildContext context) {
-    final pages = [homePage(), peoplePage(), costsPage(), reportPage(), profilePage()];
+    // گزارش در جایگاه مرکزی نوار پایین قرار گرفته است.
+    final pages = [homePage(), peoplePage(), reportPage(), costsPage(), profilePage()];
     return Scaffold(
-      body: Stack(children:[Positioned(top:-80,right:-70,child:glow(220,mint)),Positioned(bottom:40,left:-90,child:glow(240,gold)),SafeArea(child:pages[tab])]),
-      floatingActionButton: tab==2 ? FloatingActionButton.extended(onPressed:addCost,backgroundColor:mint,foregroundColor:bg,icon:const Icon(Icons.add),label:const Text('ثبت هزینه')) : null,
-      bottomNavigationBar: NavigationBar(backgroundColor:const Color(0xD90A1A2B),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
-        NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'خانه'),
-        NavigationDestination(icon:Icon(Icons.groups_rounded),label:'اعضا'),
-        NavigationDestination(icon:Icon(Icons.receipt_long_rounded),label:'هزینه‌ها'),
-        NavigationDestination(icon:Icon(Icons.pie_chart_rounded),label:'گزارش'),
-        NavigationDestination(icon:Icon(Icons.person_rounded),label:'پروفایل')]),
+      body: Stack(children:[
+        Positioned(top:-80,right:-70,child:glow(220,mint)),
+        Positioned(bottom:40,left:-90,child:glow(240,gold)),
+        SafeArea(child:pages[tab]),
+      ]),
+      floatingActionButton: tab==3 ? FloatingActionButton.extended(
+        onPressed:addCost,
+        backgroundColor:mint,
+        foregroundColor:bg,
+        icon:const Icon(Icons.add),
+        label:const Text('ثبت هزینه'),
+      ) : null,
+      bottomNavigationBar: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withOpacity(.13),
+                  const Color(0xFF102638).withOpacity(.91),
+                  const Color(0xFF071522).withOpacity(.97),
+                ],
+              ),
+              border: Border(
+                top: BorderSide(color: Colors.white.withOpacity(.24), width: 1),
+              ),
+              boxShadow: [
+                BoxShadow(color: mint.withOpacity(.08), blurRadius: 22, offset: const Offset(0, -7)),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 78,
+                child: Row(
+                  children: [
+                    _glassNavItem(index:0, icon:Icons.grid_view_rounded, label:'خانه', accent:mint),
+                    _glassNavItem(index:1, icon:Icons.groups_rounded, label:'اعضا', accent:const Color(0xFF8EDFCB)),
+                    _glassNavItem(index:2, icon:Icons.pie_chart_rounded, label:'گزارش', accent:const Color(0xFF71D8F4)),
+                    _glassNavItem(index:3, icon:Icons.receipt_long_rounded, label:'هزینه‌ها', accent:const Color(0xFFD39AFF)),
+                    _glassNavItem(index:4, icon:Icons.person_rounded, label:'پروفایل', accent:gold),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
   Widget glow(double size,Color c)=>Container(width:size,height:size,decoration:BoxDecoration(shape:BoxShape.circle,color:c.withOpacity(.12),boxShadow:[BoxShadow(color:c.withOpacity(.24),blurRadius:90,spreadRadius:30)]));
