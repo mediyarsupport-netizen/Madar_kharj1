@@ -498,8 +498,12 @@ class _HomeState extends State<Home> {
                     controller: commandController,
                     maxLines: 4,
                     minLines: 2,
+                    keyboardType: TextInputType.text,
+                    autocorrect: true,
+                    enableSuggestions: true,
+                    textInputAction: TextInputAction.newline,
                     decoration: const InputDecoration(
-                      hintText: 'مثلاً: دیشب رستوران رفتیم، سه میلیون و ششصد شد، محمد پرداخت کرد، بین چهار نفر تقسیم کن.',
+                      hintText: 'مثلاً: دیشب رستوران رفتیم، سه میلیون و ششصد شد، محمد پرداخت کرد، بین چهار نفر تقسیم کن. می‌توانی از میکروفون کیبورد هم استفاده کنی.',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -539,7 +543,6 @@ class _HomeState extends State<Home> {
                                     }
                                   },
                                 );
-                                initialized = available;
                                 if (!available) {
                                   refresh(() => status = 'سرویس تشخیص گفتار گوشی فعال نیست؛ متن را دستی وارد کن.');
                                   return;
@@ -552,9 +555,11 @@ class _HomeState extends State<Home> {
                                   }
                                 }
                                 if (localeId == null) {
-                                  refresh(() => status = 'زبان فارسی روی سرویس گفتار گوشی نصب نیست؛ متن را دستی وارد کن.');
+                                  initialized = false;
+                                  refresh(() => status = 'زبان فارسی روی سرویس گفتار گوشی نصب نیست؛ زبان فارسی آفلاین را نصب کن یا از میکروفون کیبورد استفاده کن.');
                                   return;
                                 }
+                                initialized = true;
                               }
                               await speech.listen(
                                 localeId: localeId,
@@ -632,6 +637,8 @@ class _HomeState extends State<Home> {
         initialAmount: draft.amount,
         initialPayer: draft.payer,
         initialParticipants: draft.participants,
+        requireExplicitPayer: true,
+        requireExplicitParticipants: true,
       );
     } finally {
       if (speech.isListening) await speech.cancel();
@@ -660,7 +667,7 @@ class _HomeState extends State<Home> {
     );
     if (source == null || !mounted) return;
     try {
-      final image = await ImagePicker().pickImage(source: source, imageQuality: 90, maxWidth: 2400);
+      final image = await ImagePicker().pickImage(source: source, imageQuality: 100, maxWidth: 3200, maxHeight: 4200);
       if (image == null || !mounted) return;
       // Run several page-segmentation strategies; invoices vary between
       // single blocks, columns and sparse/table-like layouts.
@@ -819,7 +826,7 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<bool> addCost({String? initialTitle, int? initialAmount, String? initialPayer, Set<String>? initialParticipants, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256}) async {
+  Future<bool> addCost({String? initialTitle, int? initialAmount, String? initialPayer, Set<String>? initialParticipants, String? invoiceImagePath, String? invoiceOcrText, String? invoiceSha256, bool requireExplicitPayer = false, bool requireExplicitParticipants = false}) async {
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
@@ -828,11 +835,11 @@ class _HomeState extends State<Home> {
     }
     titleCtrl.text = initialTitle ?? '';
     amountCtrl.text = initialAmount?.toString() ?? '';
-    final selectedPayers = <String>{people.contains(initialPayer) ? initialPayer! : people.first};
+    final selectedPayers = <String>{if (people.contains(initialPayer)) initialPayer! else if (!requireExplicitPayer) people.first};
     final selectedParticipants = <String>{
       if (initialParticipants != null && initialParticipants.any(people.contains))
         ...initialParticipants.where(people.contains)
-      else
+      else if (!requireExplicitParticipants)
         ...people,
     };
     final payerControllers = <String, TextEditingController>{
