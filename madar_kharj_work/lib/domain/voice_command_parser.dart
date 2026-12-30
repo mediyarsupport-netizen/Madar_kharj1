@@ -109,6 +109,15 @@ class VoiceCommandParser {
   }
 
   static int? _extractAmount(List<String> words, String? participantToken) {
+    // Handle common spoken halves such as «سه و نیم میلیون» explicitly.
+    for (var j = 0; j + 3 < words.length; j++) {
+      final base = _numberValue(words[j]);
+      if (base != null && words[j + 1] == 'و' && words[j + 2] == 'نیم' &&
+          (words[j + 3] == 'میلیون' || words[j + 3] == 'هزار')) {
+        final scale = words[j + 3] == 'میلیون' ? 1000000 : 1000;
+        return base * scale + scale ~/ 2;
+      }
+    }
     final excluded = <int>{};
     if (participantToken != null) {
       final idx = words.indexOf(participantToken);
