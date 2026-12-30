@@ -1288,9 +1288,11 @@ class _HomeState extends State<Home> {
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 220),
                   style: TextStyle(
-                    color: selected ? Colors.white : Colors.white.withOpacity(.68),
-                    fontSize: selected ? 13 : 12,
-                    fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                    fontFamily: 'Vazirmatn',
+                    color: selected ? Colors.white : Colors.white.withOpacity(.72),
+                    fontSize: selected ? 14 : 13,
+                    height: 1.25,
+                    fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
                     shadows: selected ? [Shadow(color: accent.withOpacity(.65), blurRadius: 9)] : const [],
                   ),
                   child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -1665,16 +1667,73 @@ class _HomeState extends State<Home> {
     ])),
   ]);
 
-  Widget peoplePage() => ListView(
-    padding: const EdgeInsets.all(18),
+  Widget _innerPageHeader(String title, String subtitle, Color accent) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Row(children: [
-        const Expanded(child: Text('اعضای دورهمی',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+        const Spacer(),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFF2C9), Color(0xFFFFD477), Color(0xFFC58A35)],
+            ).createShader(bounds),
+            child: const Text('مادرخرج', style: TextStyle(fontSize: 29, height: 1.15, fontWeight: FontWeight.w900, letterSpacing: -.7)),
+          ),
+          const SizedBox(height: 4),
+          const Text('تو خوش بگذرون، حسابش با مادرخرج!', style: TextStyle(
+            color: Color(0xFFFFDFA0), fontSize: 13, height: 1.2, fontWeight: FontWeight.w900,
+          )),
+        ]),
+        const SizedBox(width: 12),
+        Container(
+          width: 58, height: 58,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color(0xFFFFE8AD), Color(0xFFE2B85E), Color(0xFF8C571D)]),
+            border: Border.all(color: Colors.white70, width: 1.5),
+            boxShadow: [BoxShadow(color: gold.withOpacity(.32), blurRadius: 22, offset: const Offset(0, 5)),
+              const BoxShadow(color: Colors.black38, blurRadius: 9, offset: Offset(0, 5))],
+          ),
+          child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF182B35), size: 34),
+        ),
+      ]),
+      const SizedBox(height: 18),
+      glass(padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15), child: Row(children: [
+        Container(width: 42, height: 42, decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(colors: [accent.withOpacity(.30), accent.withOpacity(.08)]),
+          border: Border.all(color: accent.withOpacity(.45)),
+          boxShadow: [BoxShadow(color: accent.withOpacity(.13), blurRadius: 15)],
+        ), child: Icon(
+          title == 'اعضای دورهمی' ? Icons.groups_rounded :
+          title == 'هزینه‌ها' ? Icons.receipt_long_rounded :
+          Icons.analytics_rounded, color: accent, size: 23,
+        )),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(title, textAlign: TextAlign.right, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, height: 1.3)),
+          const SizedBox(height: 3),
+          Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, height: 1.5, color: Colors.white70)),
+        ])),
+      ])),
+      const SizedBox(height: 15),
+    ],
+  );
+
+  Widget peoplePage() => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 112),
+    children: [
+      _innerPageHeader('اعضای دورهمی', 'مدیریت افراد و اعضای دورهمی فعال', mint),
+      Row(children: [
+        const Spacer(),
         FilledButton.icon(
           onPressed: addPerson,
           icon: const Icon(Icons.add),
-          label: const Text('افزودن'),
+          label: const Text('افزودن عضو'),
         ),
       ]),
       const SizedBox(height: 12),
@@ -1705,7 +1764,13 @@ class _HomeState extends State<Home> {
       )),
     ],
   );
-  Widget costsPage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('هزینه‌ها',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور'))]),const SizedBox(height:12),if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),...costs.reversed.map(costTile)]);
+  Widget costsPage()=>ListView(padding:const EdgeInsets.fromLTRB(16,10,16,112),children:[
+    _innerPageHeader('هزینه‌ها','همه پرداخت‌ها و فاکتورهای دورهمی',const Color(0xFFD39AFF)),
+    Row(children:[const Spacer(),FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور'))]),
+    const SizedBox(height:12),
+    if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),
+    ...costs.reversed.map(costTile)
+  ]);
   Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[Icon(e['invoiceImagePath'] is String ? Icons.document_scanner_outlined : Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize: 14))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
   Map<String, int> _calculateBalances() {
     final paid = <String, int>{for (final p in people) p: 0};
@@ -2044,8 +2109,13 @@ class _HomeState extends State<Home> {
       ]))),
     ));
 
-  Widget reportPage()=>ListView(padding:const EdgeInsets.all(18),children:[
-    Text('گزارش و تسویه ${activeGathering?.title ?? 'دورهمی'}',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+  Widget reportPage()=>ListView(padding:const EdgeInsets.fromLTRB(16,10,16,112),children:[
+    _innerPageHeader('گزارش و تسویه','خلاصه پرداخت‌ها و وضعیت حساب اعضا',const Color(0xFF71D8F4)),
+    glass(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13), child: Text(
+      activeGathering?.title ?? 'دورهمی من',
+      textAlign: TextAlign.right,
+      style: const TextStyle(color: mint, fontSize: 15, fontWeight: FontWeight.w800),
+    )),
     const SizedBox(height:14),
     glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('جمع کل پرداخت‌ها'),const SizedBox(height:8),
