@@ -1,10 +1,14 @@
 import 'dart:ui';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:flutter/material.dart';
 import 'data/local_store.dart';
 import 'domain/gathering.dart';
 import 'domain/expense_allocation.dart';
 import 'domain/settlement_engine.dart';
 import 'domain/settlement_record.dart';
+import 'domain/invoice_parser.dart';
 
 void main() => runApp(const MadarApp());
 
@@ -354,15 +358,118 @@ class _HomeState extends State<Home> {
     save();
     Navigator.pop(dialogContext);
   }
-  Future<void> addCost() async {
+  Future<void> scanInvoice() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: const Color(0xFF102432),
+      builder: (sheetContext) => SafeArea(
+        child: Wrap(children: [
+          ListTile(
+            leading: const Icon(Icons.camera_alt_outlined, color: mint),
+            title: const Text('عکس گرفتن با دوربین'),
+            onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined, color: mint),
+            title: const Text('انتخاب عکس از گالری'),
+            onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+          ),
+        ]),
+      ),
+    );
+    if (source == null || !mounted) return;
+    try {
+      final image = await ImagePicker().pickImage(source: source, imageQuality: 90, maxWidth: 2400);
+      if (image == null || !mounted) return;
+      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      late final String recognizedText;
+      try {
+        final result = await recognizer.processImage(InputImage.fromFilePath(image.path));
+        recognizedText = result.text;
+      } finally {
+        await recognizer.close();
+      }
+      final draft = InvoiceParser.parse(recognizedText);
+      final titleDraft = TextEditingController(text: draft.suggestedTitle);
+      final amountDraft = TextEditingController(text: draft.suggestedTotal?.toString() ?? '');
+      try {
+        final shouldImport = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('بررسی فاکتور اسکن‌شده'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.file(File(image.path), height: 150, width: double.infinity, fit: BoxFit.cover),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(controller: titleDraft, decoration: const InputDecoration(labelText: 'عنوان هزینه')),
+                  TextField(controller: amountDraft, keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'جمع کل (تومان)')),
+                  const SizedBox(height: 12),
+                  Text('مبالغ پیدا‌شده: ${draft.amountCandidates.isEmpty ? 'موردی پیدا نشد' : draft.amountCandidates.map(money).join('، ')}',
+                    style: const TextStyle(color: mint, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  const Text('متن خوانده‌شده از فاکتور', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(12)),
+                    child: SelectableText(
+                      recognizedText.isEmpty ? 'متنی از تصویر تشخیص داده نشد؛ مبلغ را دستی وارد کن.' : recognizedText,
+                      style: const TextStyle(fontSize: 12, color: Colors.white70),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'خواندن متن در این مرحله روی گوشی انجام می‌شود و به اینترنت نیاز ندارد. تشخیص حروف فارسی هنوز محدود است؛ قبل از ثبت، مبلغ و متن را بررسی کن.',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                  ),
+                ],
+              )),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('لغو')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تأیید و ادامه ثبت')),
+            ],
+          ),
+        );
+        if (shouldImport == true && mounted) {
+          final normalized = InvoiceParser.normalizeDigits(amountDraft.text);
+          final amount = int.tryParse(normalized.replaceAll(RegExp(r'[^0-9]'), ''));
+          await addCost(
+            initialTitle: titleDraft.text.trim().isEmpty ? 'فاکتور' : titleDraft.text.trim(),
+            initialAmount: amount,
+          );
+        }
+      } finally {
+        titleDraft.dispose();
+        amountDraft.dispose();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('خواندن فاکتور انجام نشد. عکس واضح‌تری بگیر یا اطلاعات را دستی وارد کن.')),
+        );
+      }
+    }
+  }
+
+  Future<void> addCost({String? initialTitle, int? initialAmount}) async {
     if (people.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اول اعضای دورهمی رو اضافه کن.')),
       );
       return;
     }
-    titleCtrl.clear();
-    amountCtrl.clear();
+    titleCtrl.text = initialTitle ?? '';
+    amountCtrl.text = initialAmount?.toString() ?? '';
     final selectedPayers = <String>{people.first};
     final selectedParticipants = <String>{...people};
     final payerControllers = <String, TextEditingController>{
@@ -581,7 +688,7 @@ class _HomeState extends State<Home> {
   Widget homePage()=>ListView(padding:const EdgeInsets.all(18),children:[
     const SizedBox(height:12),Text('تو خوش بگذرون،',style:TextStyle(fontSize:26,fontWeight:FontWeight.w800)),const Text('حسابش با مادر خرج!',style:TextStyle(fontSize:22,color:mint,fontWeight:FontWeight.w800)),
     const SizedBox(height:20),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('مجموع هزینه‌ها',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),Text(money(total),style:const TextStyle(fontSize:27,fontWeight:FontWeight.bold,color:mint)),const SizedBox(height:12),Row(children:[Expanded(child:Text('${people.length} نفر',style:const TextStyle(color:Colors.white70))),Expanded(child:Text('${costs.length} هزینه',style:const TextStyle(color:Colors.white70)))])])),
-    const SizedBox(height:16),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('شروع سریع',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),const SizedBox(height:12),Row(children:[Expanded(child:FilledButton.icon(onPressed:addPerson,icon:const Icon(Icons.person_add),label:const Text('افزودن عضو'))),const SizedBox(width:8),Expanded(child:FilledButton.icon(onPressed:addCost,icon:const Icon(Icons.add_card),label:const Text('ثبت هزینه')))])])),
+    const SizedBox(height:16),glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('شروع سریع',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),const SizedBox(height:12),Row(children:[Expanded(child:FilledButton.icon(onPressed:addPerson,icon:const Icon(Icons.person_add),label:const Text('افزودن عضو'))),const SizedBox(width:8),Expanded(child:FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور')))])])),
     const SizedBox(height:18),const Text('آخرین هزینه‌ها',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),
     if(costs.isEmpty) glass(child:const Text('هنوز هزینه‌ای ثبت نشده. اولین هزینه رو اضافه کن.')) else ...costs.reversed.take(4).map(costTile)
   ]);
@@ -625,7 +732,7 @@ class _HomeState extends State<Home> {
       )),
     ],
   );
-  Widget costsPage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('هزینه‌ها',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:addCost,icon:const Icon(Icons.add),label:const Text('ثبت'))]),const SizedBox(height:12),if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),...costs.reversed.map(costTile)]);
+  Widget costsPage()=>ListView(padding:const EdgeInsets.all(18),children:[Row(children:[const Expanded(child:Text('هزینه‌ها',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),FilledButton.icon(onPressed:scanInvoice,icon:const Icon(Icons.document_scanner_outlined),label:const Text('اسکن فاکتور'))]),const SizedBox(height:12),if(costs.isEmpty)glass(child:const Text('هنوز هزینه‌ای وجود ندارد.')),...costs.reversed.map(costTile)]);
   Widget costTile(Map<String,dynamic> e)=>Padding(padding:const EdgeInsets.only(bottom:8),child:glass(child:Row(children:[const Icon(Icons.receipt_long,color:mint,size:25),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title'],style:const TextStyle(fontWeight:FontWeight.bold)),Text('پرداخت‌کننده: ${e['payer']}',style:const TextStyle(color:Colors.white60,fontSize:12))])),Text(money(e['amount']),style:const TextStyle(color:mint,fontWeight:FontWeight.bold))])));
   Map<String, int> _calculateBalances() {
     final paid = <String, int>{for (final p in people) p: 0};
