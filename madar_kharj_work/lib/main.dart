@@ -1139,19 +1139,68 @@ class _HomeState extends State<Home> {
           ]),
         ),
       )),
-      const SizedBox(height: 22),
-      Row(children: [const Expanded(child: Text('هزینه‌های اخیر', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), TextButton(onPressed: () => setState(() => tab = 2), child: const Text('مشاهده همه'))]),
-      if (costs.isEmpty)
-        glass(child: const Row(children: [Icon(Icons.receipt_long_rounded, color: mint, size: 25), SizedBox(width: 10), Expanded(child: Text('هنوز هزینه‌ای ثبت نشده؛ اولین هزینه رو اضافه کن.', style: TextStyle(color: Colors.white70, fontSize: 12)))]))
-      else
-        ...costs.reversed.take(4).map(costTile),
-      const SizedBox(height: 18),
-      glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('خلاصه دورهمی', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 12),
-        Row(children: [Expanded(child: _heroMetric(Icons.groups_rounded, '${people.length}', 'عضو')), Expanded(child: _heroMetric(Icons.receipt_long_rounded, '${costs.length}', 'هزینه')), Expanded(child: _heroMetric(Icons.check_circle_outline_rounded, '${settlements.length}', 'تسویه'))]),
-      ])),
+      const SizedBox(height: 17),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(flex: 4, child: glass(padding: const EdgeInsets.all(11), child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Row(children: [
+            const Expanded(child: Text('خلاصه این ماه', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
+            Icon(Icons.trending_up_rounded, color: mint, size: 19),
+          ]),
+          const SizedBox(height: 12),
+          Center(child: SizedBox(width: 82, height: 82, child: Stack(alignment: Alignment.center, children: [
+            Container(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFF21C8E8), Color(0xFF41D7A5), Color(0xFFFFB34F), Color(0xFFE65CA8), Color(0xFF21C8E8)]))),
+            Container(width: 54, height: 54, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF102A3A))),
+            const Icon(Icons.pie_chart_rounded, color: Colors.white70, size: 23),
+          ]))),
+          const SizedBox(height: 12),
+          const Text('کل هزینه‌ها', style: TextStyle(color: Colors.white70, fontSize: 10)),
+          const SizedBox(height: 3),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(money(total), style: const TextStyle(color: Color(0xFF78E6D1), fontSize: 14, fontWeight: FontWeight.w900))),
+          const SizedBox(height: 9),
+          const Divider(height: 10),
+          Row(children: [Icon(Icons.receipt_long_rounded, color: gold, size: 15), const SizedBox(width: 4), Expanded(child: Text('${costs.length} هزینه ثبت‌شده', style: const TextStyle(fontSize: 9, color: Colors.white70), textAlign: TextAlign.right))]),
+          const SizedBox(height: 5),
+          Row(children: [Icon(Icons.groups_rounded, color: mint, size: 15), const SizedBox(width: 4), Expanded(child: Text('${people.length} عضو', style: const TextStyle(fontSize: 9, color: Colors.white70), textAlign: TextAlign.right))]),
+        ]))),
+        const SizedBox(width: 9),
+        Expanded(flex: 6, child: glass(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Row(children: [
+            const Expanded(child: Text('هزینه‌های اخیر', textAlign: TextAlign.right, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900))),
+            Icon(Icons.access_time_rounded, color: Colors.white70, size: 18),
+          ]),
+          const SizedBox(height: 9),
+          if (costs.isEmpty)
+            const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('هنوز هزینه‌ای ثبت نشده', style: TextStyle(color: Colors.white60, fontSize: 10)))
+          else
+            ...costs.reversed.take(3).map((e) => _compactCostTile(e)),
+          const SizedBox(height: 3),
+          Align(alignment: Alignment.centerRight, child: TextButton(
+            onPressed: () => setState(() => tab = 2),
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            child: const Text('مشاهده همه', style: TextStyle(fontSize: 10)),
+          )),
+        ]))),
+      ]),
     ],
+  );
+
+  Widget _compactCostTile(Map<String, dynamic> e) => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+    decoration: BoxDecoration(
+      color: Colors.white.withOpacity(.045),
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: Colors.white.withOpacity(.12)),
+    ),
+    child: Row(children: [
+      const Icon(Icons.chevron_left_rounded, color: Colors.white54, size: 16),
+      const SizedBox(width: 3),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(e['title']?.toString() ?? 'هزینه', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+        Text('توسط ${e['payer'] ?? '—'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, color: Colors.white60)),
+        Text(money((e['amount'] as num?)?.toInt() ?? 0), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF76E5C5), fontWeight: FontWeight.w900)),
+      ])),
+    ]),
   );
 
   Widget _quickTile(IconData icon, String title, Color accent, VoidCallback onTap) => Padding(
