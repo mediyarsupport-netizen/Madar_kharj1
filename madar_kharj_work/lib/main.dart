@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'domain/voice_command_parser.dart';
 import 'data/local_store.dart';
 import 'domain/gathering.dart';
@@ -1879,6 +1880,13 @@ class _HomeState extends State<Home> {
                 const Text('دریافت پیامک فعال', style: TextStyle(color: mint, fontSize: 11)),
             ],
           ),
+          if (memberContacts[person]?['smsConsent'] == true &&
+              (memberContacts[person]?['phone']?.toString().isNotEmpty ?? false))
+            IconButton(
+              tooltip: 'ارسال صورت‌حساب اختصاصی پیامکی',
+              onPressed: () => sendPersonStatement(person),
+              icon: const Icon(Icons.sms_outlined, color: mint),
+            ),
           IconButton(
             tooltip: 'ویرایش شماره و رضایت پیامک',
             onPressed: () => editPersonContact(person),
@@ -1956,6 +1964,119 @@ class _HomeState extends State<Home> {
     if (net != 0) throw ArgumentError('تاریخچه تسویه‌ها با دفتر مالی هم‌خوانی ندارد.');
     return balances;
   }
+  String _normalizePhone(String raw) {
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    var value = raw.trim();
+    for (var i = 0; i < 10; i++) {
+      value = value.replaceAll(persian[i], '$i').replaceAll(arabic[i], '$i');
+    }
+    return value.replaceAll(RegExp(r'[\\s()-]'), '');
+  }
+
+  Map<String, dynamic> _personStatement(String person) {
+    var paid = 0;
+    var share = 0;
+    for (final cost in costs) {
+      final allocationData = cost['allocation'];
+      if (allocationData is Map) {
+        final allocation = ExpenseAllocation.fromJson(
+          Map<String, dynamic>.from(allocationData),
+        );
+        paid += allocation.paidBy[person] ?? 0;
+        share += allocation.shares[person] ?? 0;
+        continue;
+      }
+      final amount = (cost['amount'] as num?)?.toInt() ?? 0;
+      if (cost['payer'] == person) paid += amount;
+      final rawParticipants = cost['participants'];
+      final participants = rawParticipants is List
+          ? rawParticipants.cast<String>().where(people.contains).toList()
+          : List<String>.from(people);
+      if (participants.isEmpty || !participants.contains(person)) continue;
+      final base = amount ~/ participants.length;
+      var remainder = amount % participants.length;
+      for (final participant in participants) {
+        final part = base + (remainder > 0 ? 1 : 0);
+        if (remainder > 0) remainder--;
+        if (participant == person) share += part;
+      }
+    }
+
+    var net = paid - share;
+    for (final raw in settlements) {
+      final record = SettlementRecord.fromJson(raw);
+      if (record.fromPerson == person) net += record.amount;
+      if (record.toPerson == person) net -= record.amount;
+    }
+    final transfers = SettlementEngine.suggestTransfers(_calculateBalances());
+    final instructions = <String>[];
+    for (final transfer in transfers) {
+      if (transfer.from == person) {
+        instructions.add('به ${transfer.to}: ${money(transfer.amount)} پرداخت کن');
+      } else if (transfer.to == person) {
+        instructions.add('از ${transfer.from}: ${money(transfer.amount)} دریافت کن');
+      }
+    }
+    return {
+      'paid': paid,
+      'share': share,
+      'net': net,
+      'instructions': instructions,
+    };
+  }
+
+  Future<void> sendPersonStatement(String person) async {
+    final contact = memberContacts[person];
+    final rawPhone = contact?['phone']?.toString() ?? '';
+    if (contact?['smsConsent'] != true || rawPhone.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('برای $person شماره موبایل و رضایت دریافت پیامک ثبت نشده.')),
+      );
+      return;
+    }
+    try {
+      final statement = _personStatement(person);
+      final net = statement['net'] as int;
+      final status = net > 0
+          ? 'بستانکار به مبلغ ${money(net)}'
+          : net < 0
+              ? 'بدهکار به مبلغ ${money(-net)}'
+              : 'حساب تسویه است';
+      final instructions = (statement['instructions'] as List<String>);
+      final message = [
+        'صورت‌حساب اختصاصی $person',
+        'دورهمی: ${activeGathering?.title ?? 'مادرخرج'}',
+        'سهم هزینه‌ها: ${money(statement['share'] as int)}',
+        'مبلغ پرداخت‌شده: ${money(statement['paid'] as int)}',
+        'وضعیت حساب: $status',
+        if (instructions.isNotEmpty) ...instructions,
+        'این پیام از برنامه مادرخرج تهیه شده است.',
+      ].join('\\n');
+      final phone = _normalizePhone(rawPhone);
+      final uri = Uri(
+        scheme: 'sms',
+        path: phone,
+        queryParameters: {'body': message},
+      );
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(opened
+              ? 'متن صورت‌حساب آماده شد؛ ارسال نهایی را در برنامه پیامک تأیید کن.'
+              : 'برنامه پیامک باز نشد. شماره و برنامه پیامک گوشی را بررسی کن.'),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ساخت صورت‌حساب ممکن نشد؛ اطلاعات مالی را بررسی کن.')),
+        );
+      }
+    }
+  }
+
   Future<void> addSettlement() async {
     late Map<String, int> balances;
     late List<SettlementTransfer> suggestions;
