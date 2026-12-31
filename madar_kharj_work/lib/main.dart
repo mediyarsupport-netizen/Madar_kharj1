@@ -1971,7 +1971,7 @@ class _HomeState extends State<Home> {
     for (var i = 0; i < 10; i++) {
       value = value.replaceAll(persian[i], '$i').replaceAll(arabic[i], '$i');
     }
-    return value.replaceAll(RegExp(r'[\\s()-]'), '');
+    return value.replaceAll(RegExp(r'[\s()-]'), '');
   }
 
   Map<String, dynamic> _personStatement(String person) {
