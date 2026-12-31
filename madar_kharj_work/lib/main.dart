@@ -548,7 +548,33 @@ class _HomeState extends State<Home> {
                 onPressed: () {
                   final phone = phoneCtrl.text.trim().replaceAll(' ', '').replaceAll('-', '');
                   if (phone.isNotEmpty &&
-                      !RegExp(r'^\\+?[0-9۰-۹٠-٩]{7,15}
+                      !RegExp(r'^\+?[0-9۰-۹٠-٩]{7,15}$').hasMatch(phone)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('شماره موبایل معتبر وارد کن.')),
+                    );
+                    return;
+                  }
+                  setState(() {
+                    memberContacts[person] = {
+                      'phone': phone,
+                      'smsConsent': smsConsent && phone.isNotEmpty,
+                    };
+                  });
+                  save();
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text('ذخیره'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      phoneCtrl.dispose();
+    }
+  }
+
+  void _submitPerson(BuildContext dialogContext) {
     final name = personCtrl.text.trim();
     if (name.isEmpty) return;
     final duplicate = people.any(
@@ -560,10 +586,14 @@ class _HomeState extends State<Home> {
       );
       return;
     }
-    setState(() { people.add(name); memberContacts[name] = {'phone': '', 'smsConsent': false}; });
+    setState(() {
+      people.add(name);
+      memberContacts[name] = {'phone': '', 'smsConsent': false};
+    });
     save();
     Navigator.pop(dialogContext);
   }
+
   Future<void> voiceExpenseAssistant() async {
     final speech = SpeechToText();
     final commandController = TextEditingController();
