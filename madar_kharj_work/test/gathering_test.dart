@@ -15,6 +15,9 @@ void main() {
         costs: [
           {'title': 'ناهار', 'amount': 450000, 'payer': 'علی'},
         ],
+        memberContacts: {
+          'علی': {'phone': '+989121234567', 'smsConsent': true},
+        },
       );
 
       final restored = Gathering.fromJson(gathering.toJson());
@@ -25,6 +28,9 @@ void main() {
       expect(restored.isArchived, isTrue);
       expect(restored.people, ['علی', 'سارا']);
       expect(restored.costs.single['amount'], 450000);
+      expect(restored.memberContacts['علی']?['phone'], '+989121234567');
+      expect(restored.memberContacts['علی']?['smsConsent'], isTrue);
+      expect(restored.archive().restore().memberContacts['علی']?['phone'], '+989121234567');
     });
 
     test('migrates existing single-gathering data without losing records', () {
