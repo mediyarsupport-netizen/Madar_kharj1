@@ -2052,7 +2052,7 @@ class _HomeState extends State<Home> {
         'وضعیت حساب: $status',
         if (instructions.isNotEmpty) ...instructions,
         'این پیام از برنامه مادرخرج تهیه شده است.',
-      ].join('\\n');
+      ].join('\n');
       final phone = _normalizePhone(rawPhone);
       final uri = Uri(
         scheme: 'sms',
