@@ -2054,6 +2054,41 @@ class _HomeState extends State<Home> {
         'این پیام از برنامه مادرخرج تهیه شده است.',
       ].join('\n');
       final phone = _normalizePhone(rawPhone);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('پیش‌نمایش صورت‌حساب پیامکی'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('گیرنده: $person'),
+                Text('شماره: $phone', textDirection: TextDirection.ltr),
+                const Divider(),
+                SelectableText(message, textAlign: TextAlign.right),
+                const SizedBox(height: 8),
+                const Text(
+                  'در برنامه پیامک هم می‌تونی متن را ویرایش کنی. ارسال فقط با تأیید خودت انجام می‌شود.',
+                  style: TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('بازگشت'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.sms_outlined),
+              label: const Text('ادامه به پیامک'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
       final uri = Uri(
         scheme: 'sms',
         path: phone,
