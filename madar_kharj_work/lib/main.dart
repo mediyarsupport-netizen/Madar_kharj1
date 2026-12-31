@@ -149,6 +149,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   final people = <String>[];
+  final memberContacts = <String, Map<String, dynamic>>{};
   final costs = <Map<String,dynamic>>[];
   final gatherings = <Gathering>[];
   final settlements = <Map<String, dynamic>>[];
@@ -215,7 +216,7 @@ class _HomeState extends State<Home> {
       );
       return;
     }
-    setState(() => people.remove(person));
+    setState(() { people.remove(person); memberContacts.remove(person); });
     save();
   }
   Future<void> load() async {
@@ -243,6 +244,7 @@ class _HomeState extends State<Home> {
         people..clear()..addAll(active.people);
         costs..clear()..addAll(active.costs.map((e) => Map<String, dynamic>.from(e)));
       settlements..clear()..addAll(active.settlements.map((e) => Map<String, dynamic>.from(e)));
+      memberContacts..clear()..addAll(active.memberContacts.map((name, contact) => MapEntry(name, Map<String, dynamic>.from(contact))));
       }
     } catch (error) {
       if (mounted) {
@@ -269,6 +271,7 @@ class _HomeState extends State<Home> {
             people: people,
             costs: costs,
             settlements: settlements,
+            memberContacts: memberContacts,
           );
         }
       }
@@ -366,6 +369,7 @@ class _HomeState extends State<Home> {
         people.clear();
         costs.clear();
         settlements.clear();
+        memberContacts.clear();
         tab = 0;
       });
       await save();
@@ -381,6 +385,7 @@ class _HomeState extends State<Home> {
       people..clear()..addAll(gathering.people);
       costs..clear()..addAll(gathering.costs.map((e) => Map<String, dynamic>.from(e)));
       settlements..clear()..addAll(gathering.settlements.map((e) => Map<String, dynamic>.from(e)));
+      memberContacts..clear()..addAll(gathering.memberContacts.map((name, contact) => MapEntry(name, Map<String, dynamic>.from(contact))));
       tab = 0;
     });
     await save();
@@ -402,6 +407,7 @@ class _HomeState extends State<Home> {
         people..clear()..addAll(next.people);
         costs..clear()..addAll(next.costs.map((e) => Map<String, dynamic>.from(e)));
         settlements..clear()..addAll(next.settlements.map((e) => Map<String, dynamic>.from(e)));
+        memberContacts..clear()..addAll(next.memberContacts.map((name, contact) => MapEntry(name, Map<String, dynamic>.from(contact))));
       }
     });
     await save();
@@ -511,7 +517,7 @@ class _HomeState extends State<Home> {
       );
       return;
     }
-    setState(() => people.add(name));
+    setState(() { people.add(name); memberContacts[name] = {'phone': '', 'smsConsent': false}; });
     save();
     Navigator.pop(dialogContext);
   }
